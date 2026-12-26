@@ -152,6 +152,20 @@ th.end, td.end { text-align: right; font-variant-numeric: tabular-nums; }
 .changes th, .changes td { padding: 6px 10px 6px 0; height: auto; vertical-align: top; overflow-wrap: anywhere; text-align: left; }
 .changes tbody th::first-letter { text-transform: uppercase; }
 
+.table .still { cursor: default; }
+.table .still td:first-child { padding: 0 14px; }
+.reports .details { align-items: end; }
+.reports > header h1 { margin-right: 12px; }
+.reports .details label { flex: 0 1 165px; }
+[role=tablist] { display: flex; background: var(--grey); border-radius: 12px; margin-right: auto; }
+[role=tab] { background: transparent; font-weight: 500; }
+[role=tab][aria-selected=true] { background: #fff; font-weight: 600; box-shadow: 0 1px 4px rgb(23 27 33 / .14); }
+.labelled { display: grid; gap: 4px; flex: 0 1 320px; font-size: 14px; color: var(--soft); }
+.labelled .picker { font-size: 16px; color: var(--ink); }
+.reports .sheet > footer { gap: 26px; }
+.reports footer b { color: var(--ink); font-size: 19px; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.turn { display: flex; align-items: center; gap: 6px; }
+
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .page { min-height: 0; padding: 16px; }

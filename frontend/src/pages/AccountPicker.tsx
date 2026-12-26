@@ -4,12 +4,14 @@ import type { Account } from '../api'
 const SHOWN = 4
 
 /** Type to search by code or name. Arrows choose, Enter picks, and the mouse works too. */
-export function AccountPicker({ accounts, value, disabled, up, ref, onPick, onNext }: {
+export function AccountPicker({ accounts, value, disabled, up, inactive = false, ref, onPick, onNext }: {
   accounts: Account[]
   value: number | null
   disabled: boolean
   /** Opens above the field, for the lower lines. */
   up: boolean
+  /** Also offers accounts that are switched off: they still have history to report on. */
+  inactive?: boolean
   ref: Ref<HTMLInputElement>
   onPick: (id: number | null) => void
   onNext: () => void
@@ -21,7 +23,7 @@ export function AccountPicker({ accounts, value, disabled, up, ref, onPick, onNe
   const open = text !== null
   const q = (text ?? '').trim().toLowerCase()
   const hits = open
-    ? accounts.filter((a) => a.is_postable && a.is_active && `${a.code} ${a.name}`.toLowerCase().includes(q))
+    ? accounts.filter((a) => a.is_postable && (inactive || a.is_active) && `${a.code} ${a.name}`.toLowerCase().includes(q))
         // A code typed from its start comes first. The sort keeps the rest in order.
         .toSorted((a, b) => Number(b.code.toLowerCase().startsWith(q)) - Number(a.code.toLowerCase().startsWith(q)))
     : []

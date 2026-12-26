@@ -49,6 +49,23 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   return data as T
 }
 
+/** Fetches a file first, so a refusal shows up as a message and not as a broken file. */
+export async function download(path: string): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch('/api/' + path, { method: 'GET', credentials: 'same-origin' })
+  } catch {
+    throw new ApiError(0, "Can't reach the server. Check your connection and try again.")
+  }
+  if (!response.ok) throw toError(response.status, await response.json().catch(() => null))
+  const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(await response.blob())
+  link.download = name ?? 'report.pdf'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+}
+
 export type Page<T> = { count: number; results: T[] }
 export type Action = 'read' | 'write' | 'delete' | 'post'
 export type Permissions = Record<string, Action[]>
@@ -129,5 +146,19 @@ export type AuditEntry = {
   record_label: string
   before: Record<string, unknown> | null
   after: Record<string, unknown> | null
+}
+export type TrialBalance = {
+  rows: { account: number; code: string; name: string; type: AccountType; debit: string; credit: string }[]
+  debit: string
+  credit: string
+}
+export type LedgerReport = {
+  opening: string
+  closing: string
+  count: number
+  rows: {
+    id: number; voucher: number; date: string; number: string; description: string
+    debit: string; credit: string; balance: string
+  }[]
 }
 export type Module = { module: string; label: string; actions: Action[] }

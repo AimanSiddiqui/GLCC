@@ -15,6 +15,8 @@ const PATHS = {
   periods: 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
   audit: 'M12 7v5l3 2 M4 12a8 8 0 1 0 3-6 M7 3v3h3',
   close: 'M7 7l10 10 M17 7L7 17',
+  reports: 'M5 20V11 M12 20V4 M19 20v-6',
+  download: 'M12 4v11 M7 10l5 5 5-5 M5 20h14',
   plus: 'M12 5v14 M5 12h14',
   left: 'M15 6l-6 6 6 6',
   right: 'M9 6l6 6-6 6',

@@ -4,7 +4,8 @@ A general ledger web app: Django REST API and React client.
 
 **Built so far:** sign-in, organizations, users, departments, roles with read / write /
 delete / post access per module, an audit log of every change, the chart of accounts,
-voucher types, fiscal periods, and vouchers with posting and reversal.
+voucher types, fiscal periods, vouchers with posting and reversal, and reports on
+screen and as PDF: trial balance, general ledger and chart of accounts.
 
 ## Run it locally
 
@@ -61,7 +62,7 @@ docker compose cp db:/tmp/ledger.dump ledger.dump
 The backend tests use their own database on the same PostgreSQL server, never your data.
 
 ```powershell
-cd backend;  .venv\Scripts\python -m pytest
+cd backend;  .venv\Scripts\python -m pytest -n 4
 cd frontend; npm test; npm run build
 ```
 
@@ -95,7 +96,7 @@ its names; a view that sets none is refused.
 
 | Key | Action |
 |---|---|
-| Alt+1 to Alt+8 | Switch screen, in menu order |
+| Alt+1 to Alt+9 | Switch screen, in menu order |
 | Up / Down, Enter | Move through a list, open a row |
 | Right / Left | Open or close a group of accounts |
 | PgUp / PgDn | Previous or next page |

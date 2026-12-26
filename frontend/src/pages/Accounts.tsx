@@ -5,7 +5,7 @@ import { useSession } from '../session'
 import { Dialog, Field, Form, Icon, Select, useSubmit } from '../ui'
 import { EditorButtons, ListFrame, PAGE_SIZE, type EditorProps } from './ListPage'
 
-const TYPES: Record<AccountType, string> = {
+export const TYPES: Record<AccountType, string> = {
   asset: 'Asset', liability: 'Liability', equity: 'Equity', income: 'Income', expense: 'Expense',
 }
 type Node = Account & { depth: number; hasChildren: boolean }

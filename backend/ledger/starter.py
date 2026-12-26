@@ -3,6 +3,8 @@
 from calendar import month_name, monthrange
 from datetime import date
 
+from django.utils import timezone
+
 from .models import Account, FiscalPeriod, VoucherType
 
 T = Account.Type
@@ -57,7 +59,7 @@ def add_voucher_types(org):
 
 
 def add_periods(org, year=None):
-    year = year or date.today().year
+    year = year or timezone.localdate().year
     return [
         FiscalPeriod.objects.create(
             organization=org, name=f"{month_name[m]} {year}",

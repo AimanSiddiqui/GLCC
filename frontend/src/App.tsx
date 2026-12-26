@@ -8,6 +8,7 @@ import { Departments, VoucherTypes } from './pages/CodeName'
 import { EditorButtons } from './pages/ListPage'
 import { Login } from './pages/Login'
 import { Periods } from './pages/Periods'
+import { Reports } from './pages/Reports'
 import { Roles } from './pages/Roles'
 import { Users } from './pages/Users'
 import { VoucherPage } from './pages/Voucher'
@@ -21,6 +22,7 @@ const SCREENS = [
   { path: '/accounts', label: 'Accounts', icon: 'accounts', module: 'accounts', Screen: Accounts },
   { path: '/voucher-types', label: 'Voucher types', icon: 'types', module: 'voucher_types', Screen: VoucherTypes },
   { path: '/periods', label: 'Fiscal periods', icon: 'periods', module: 'periods', Screen: Periods },
+  { path: '/reports', label: 'Reports', icon: 'reports', module: 'reports', Screen: Reports },
   { path: '/audit', label: 'Audit log', icon: 'audit', module: 'audit', Screen: Audit },
   { path: '/users', label: 'Users', icon: 'users', module: 'users', Screen: Users },
   { path: '/roles', label: 'Roles', icon: 'roles', module: 'users', Screen: Roles },

@@ -76,7 +76,7 @@ test('read-only users see no way to change anything', async () => {
 })
 
 test('a role without screens gets an explanation', async () => {
-  replies['GET auth/session/'] = [200, session({ reports: ['read'] })]
+  replies['GET auth/session/'] = [200, session({})]
   open('/users')
   expect(await screen.findByText(/no screens yet/)).toBeVisible()
   expect(screen.queryByRole('link')).toBeNull()

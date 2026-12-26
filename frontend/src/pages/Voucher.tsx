@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { useBlocker, useNavigate, useParams } from 'react-router'
+import { useBlocker, useLocation, useNavigate, useParams } from 'react-router'
 import { api, type Account, type Page, type Voucher, type VoucherType } from '../api'
 import { showDate, today } from '../dates'
 import { formatAmount, parseAmount, showAmount, toServer } from '../money'
@@ -46,6 +46,8 @@ function VoucherForm({ voucher, types, accounts }: {
 }) {
   const { can } = useSession()
   const navigate = useNavigate()
+  // A report that opened this voucher says where to return to.
+  const back: string = useLocation().state?.back ?? '/vouchers'
   const client = useQueryClient()
   const toast = useToast()
   const { busy, error, fields, run } = useSubmit()
@@ -183,7 +185,7 @@ function VoucherForm({ voucher, types, accounts }: {
     else if (e.key === 'F4') addLine()
     else if (e.key === 'PageDown') setLinePage(Math.min(pages - 1, linePage + 1))
     else if (e.key === 'PageUp') setLinePage(Math.max(0, linePage - 1))
-    else if (e.key === 'Escape') navigate('/vouchers')
+    else if (e.key === 'Escape') navigate(back)
     else if (row === undefined || column === undefined || target.tagName !== 'INPUT') return
     else if (e.key === 'F8') removeLine(row)
     else if (e.key === 'Enter') { if (edit) next(row, column) }
@@ -226,7 +228,7 @@ function VoucherForm({ voucher, types, accounts }: {
   return (
     <div className="page voucher" ref={root}>
       <header>
-        <button type="button" className="back" aria-label="Back to vouchers" onClick={() => navigate('/vouchers')}>
+        <button type="button" className="back" aria-label="Back" onClick={() => navigate(back)}>
           <Icon name="left" />
         </button>
         <h1>{heading} voucher{voucher?.number && ` ${voucher.number}`}</h1>
