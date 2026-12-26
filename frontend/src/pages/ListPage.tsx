@@ -11,10 +11,11 @@ export type EditorProps<T> = {
   /** Closes the form, refreshes the lists and shows the message. */
   onDone: (message: string, removed?: boolean) => void
 }
-type Column<T> = { title: string; width: string; cell: (row: T) => ReactNode }
+type Column<T> = { title: string; width: string; end?: boolean; cell: (row: T) => ReactNode }
 type Common<T> = {
   title: string
-  noun: string
+  /** Left out where records can't be added by hand. */
+  noun?: string
   /** The module whose access decides what the user may do here. */
   module: string
   path: string
@@ -27,6 +28,9 @@ type Common<T> = {
 /** The look and the keys of every list. Where the rows come from is up to the caller. */
 export function ListFrame<T extends { id: number }>(props: Common<T> & {
   renderEditor: (props: EditorProps<T>) => ReactNode
+  /** Takes over from the form, for records with a screen of their own. Null means new. */
+  onOpen?: (row: T | null) => void
+  tools?: ReactNode
   rows: T[] | undefined
   /** Rows to page through. `total` is what the footer reports, if that differs. */
   count: number
@@ -47,6 +51,8 @@ export function ListFrame<T extends { id: number }>(props: Common<T> & {
   const body = useRef<HTMLTableSectionElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState<T | 'new' | null>(null)
+  const open = (row: T | 'new') =>
+    props.onOpen ? props.onOpen(row === 'new' ? null : row) : setEditing(row)
   const fill = useSubmit()
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE))
   const turn = (by: number) => onPage(Math.min(pages, Math.max(1, page + by)))
@@ -79,8 +85,9 @@ export function ListFrame<T extends { id: number }>(props: Common<T> & {
         <h1>{title}</h1>
         <input ref={search} type="search" aria-label={`Search ${lower}`} placeholder="Search"
           autoFocus value={q} onChange={(e) => props.onSearch(e.target.value)} />
-        {can(module, 'write') && (
-          <button type="button" className="primary" onClick={() => setEditing('new')}>
+        {props.tools}
+        {noun && can(module, 'write') && (
+          <button type="button" className="primary" onClick={() => open('new')}>
             <Icon name="plus" />New {noun}
           </button>
         )}
@@ -88,12 +95,12 @@ export function ListFrame<T extends { id: number }>(props: Common<T> & {
       <section className="sheet">
         <div className="table"><table>
           <thead><tr>{columns.map((c) => (
-            <th key={c.title} scope="col" style={{ width: c.width }}>{c.title}</th>
+            <th key={c.title} scope="col" className={c.end ? 'end' : undefined} style={{ width: c.width }}>{c.title}</th>
           ))}</tr></thead>
           <tbody ref={body}>{rows?.map((row) => (
-            <tr key={row.id} onClick={() => setEditing(row)}>
+            <tr key={row.id} onClick={() => open(row)}>
               {columns.map((c, i) => (
-                <td key={c.title}>{i ? c.cell(row) : (
+                <td key={c.title} className={c.end ? 'end' : undefined}>{i ? c.cell(row) : (
                   <div className="first">
                     {props.lead?.(row)}
                     <button type="button" className="row" aria-label={`Open ${name(row)}`}>
@@ -139,20 +146,30 @@ export function ListFrame<T extends { id: number }>(props: Common<T> & {
 }
 
 /** A list that the server searches and pages. */
-export function ListPage<T extends { id: number }>({ Editor, ...props }: Common<T> & {
-  Editor: ComponentType<EditorProps<T>>
+export function ListPage<T extends { id: number }>({ Editor, filter, ...props }: Common<T> & {
+  Editor?: ComponentType<EditorProps<T>>
+  onOpen?: (row: T | null) => void
+  filter?: { name: string; label: string; options: Record<string, string> }
 }) {
   const { path } = props
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
+  const [chosen, setChosen] = useState('')
   const query = useQuery({
-    queryKey: [path, q, page],
+    queryKey: [path, q, page, chosen],
     queryFn: () => api<Page<T>>(
-      `${path}/?${new URLSearchParams({ q, page: String(page), page_size: String(PAGE_SIZE) })}`),
+      `${path}/?${new URLSearchParams({ q, page: String(page), page_size: String(PAGE_SIZE),
+        ...(filter && { [filter.name]: chosen }) })}`),
     placeholderData: keepPreviousData,
   })
   return (
-    <ListFrame {...props} renderEditor={(p) => <Editor {...p} />} rows={query.data?.results} count={query.data?.count ?? 0} page={page}
+    <ListFrame {...props} renderEditor={(p) => Editor && <Editor {...p} />}
+      tools={filter && (
+        <select aria-label={filter.label} value={chosen}
+          onChange={(e) => { setChosen(e.target.value); setPage(1) }}>
+          {Object.entries(filter.options).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      )} rows={query.data?.results} count={query.data?.count ?? 0} page={page}
       onPage={setPage} q={q} onSearch={(text) => { setQ(text); setPage(1) }} error={query.error} />
   )
 }

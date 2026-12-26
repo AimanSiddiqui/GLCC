@@ -104,6 +104,7 @@ class OrgViewSet(viewsets.ModelViewSet):
     """Limits every query to the user's organization and logs every change."""
 
     module = "users"
+    required_action = None  # an @action sets this when the method alone does not say enough
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
     search = ()
 
@@ -120,7 +121,7 @@ class OrgViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def dispatch_write(self, handler, request, *args, **kwargs):
         # One change at a time per organization, so checks such as "last admin" hold.
-        Organization.objects.select_for_update().get(pk=request.membership.organization_id)
+        Organization.objects.select_for_update(no_key=True).get(pk=request.membership.organization_id)
         return handler(request, *args, **kwargs)
 
     def create(self, request, *args, **kwargs):

@@ -3,12 +3,18 @@
 A general ledger web app: Django REST API and React client.
 
 **Built so far:** sign-in, organizations, users, departments, roles with read / write /
-delete / post access per module, an audit log of every change, the chart of accounts and
-voucher types.
+delete / post access per module, an audit log of every change, the chart of accounts,
+voucher types, fiscal periods, and vouchers with posting and reversal.
 
 ## Run it locally
 
-Needs Python 3.12+ and Node 22.12+. Commands are for PowerShell.
+Needs Python 3.12+, Node 22.12+ and Docker Desktop. Commands are for PowerShell.
+
+The database, from the project folder. It comes back by itself whenever Docker starts:
+
+```powershell
+docker compose up -d --wait
+```
 
 Terminal 1, the API:
 
@@ -16,6 +22,7 @@ Terminal 1, the API:
 cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
+copy .env.example .env
 .venv\Scripts\python manage.py migrate
 .venv\Scripts\python manage.py seed_demo
 .venv\Scripts\python manage.py runserver
@@ -38,16 +45,20 @@ For a real organization, use this in place of `seed_demo` (it asks for the passw
 .venv\Scripts\python manage.py create_organization "My Company" --currency USD --admin-email you@company.com --admin-name "Your Name"
 ```
 
-### PostgreSQL
+### The database
 
-Without `DATABASE_URL` the API uses a local SQLite file. To use PostgreSQL:
+PostgreSQL 17 on port 5433, so it can sit beside an installed one. `backend/.env` holds its
+address. The data lives in a Docker volume: `docker compose down` keeps it, and adding `-v`
+**deletes it**. To make a backup, from the project folder:
 
 ```powershell
-docker compose up -d
-$env:DATABASE_URL = "postgres://ledger:ledger@127.0.0.1:5433/ledger"
+docker compose exec db pg_dump -U ledger -Fc -f /tmp/ledger.dump ledger
+docker compose cp db:/tmp/ledger.dump ledger.dump
 ```
 
 ## Tests
+
+The backend tests use their own database on the same PostgreSQL server, never your data.
 
 ```powershell
 cd backend;  .venv\Scripts\python -m pytest
@@ -71,16 +82,28 @@ its names; a view that sets none is refused.
 - A group can be deleted, or switched off, only once no accounts (or active accounts) are in it.
 - A new organization starts empty. Both lists offer to add a standard set.
 
+## Voucher rules
+
+- A draft can be changed, left unfinished or deleted. It has no number yet.
+- Posting needs at least two lines, an active account and one amount on each, equal debits and
+  credits, and an open fiscal period. It gives the next number of the voucher type, without gaps.
+- A posted voucher is never edited or deleted. Reversing it posts a second one with the sides swapped.
+- Saving or posting an outdated copy is refused, so nobody overwrites or approves unseen changes.
+- Amounts go up to 9,999,999,999,999.99 with two decimals.
+
 ## Keyboard
 
 | Key | Action |
 |---|---|
-| Alt+1 to Alt+5 | Switch screen, in menu order |
+| Alt+1 to Alt+8 | Switch screen, in menu order |
 | Up / Down, Enter | Move through a list, open a row |
 | Right / Left | Open or close a group of accounts |
 | PgUp / PgDn | Previous or next page |
 | Ctrl+S or Ctrl+Enter | Save a form |
-| Esc | Close a form |
+| Esc | Close a form or a voucher |
+| Enter, Up / Down | In a voucher: next cell, line above or below |
+| F2, F4, F8 | In a voucher: find an account, add a line, remove a line |
+| Ctrl+S, Ctrl+Enter | In a voucher: save the draft, post |
 | Arrows, Space | Move in the access grid, tick a box |
 
 ## Production settings

@@ -93,4 +93,41 @@ export type Account = {
   is_postable: boolean
   is_active: boolean
 }
+export type VoucherLine = {
+  account: number | null
+  account_code: string | null
+  account_name: string | null
+  description: string
+  debit: string
+  credit: string
+}
+export type Voucher = {
+  id: number
+  type: number
+  type_name: string
+  number: string | null
+  date: string
+  reference: string
+  note: string
+  status: 'draft' | 'posted' | 'reversed'
+  version: number
+  amount: string
+  lines: VoucherLine[]
+  reverses: number | null
+  reverses_number: string | null
+  reversed_by_number: string | null
+  created_by: string
+  posted_by: string | null
+}
+export type Period = { id: number; name: string; start: string; end: string; is_closed: boolean }
+export type AuditEntry = {
+  id: number
+  created_at: string
+  user: string
+  action: string
+  record_type: string
+  record_label: string
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+}
 export type Module = { module: string; label: string; actions: Action[] }

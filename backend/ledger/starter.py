@@ -1,6 +1,9 @@
 """A common starting point. Every organization can change or delete any of it."""
 
-from .models import Account, VoucherType
+from calendar import month_name, monthrange
+from datetime import date
+
+from .models import Account, FiscalPeriod, VoucherType
 
 T = Account.Type
 
@@ -50,4 +53,15 @@ def add_voucher_types(org):
     return [
         VoucherType.objects.create(organization=org, code=code, name=name)
         for code, name in VOUCHER_TYPES
+    ]
+
+
+def add_periods(org, year=None):
+    year = year or date.today().year
+    return [
+        FiscalPeriod.objects.create(
+            organization=org, name=f"{month_name[m]} {year}",
+            start=date(year, m, 1), end=date(year, m, monthrange(year, m)[1]),
+        )
+        for m in range(1, 13)
     ]

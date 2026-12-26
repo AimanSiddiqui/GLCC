@@ -3,18 +3,25 @@ import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { api } from './api'
 import { Accounts } from './pages/Accounts'
+import { Audit } from './pages/Audit'
 import { Departments, VoucherTypes } from './pages/CodeName'
 import { EditorButtons } from './pages/ListPage'
 import { Login } from './pages/Login'
+import { Periods } from './pages/Periods'
 import { Roles } from './pages/Roles'
 import { Users } from './pages/Users'
+import { VoucherPage } from './pages/Voucher'
+import { Vouchers } from './pages/Vouchers'
 import { SESSION, SessionProvider, useSession, useSessionQuery } from './session'
 import { Dialog, Field, Form, Icon, useSubmit, useToast } from './ui'
 
 // Later phases add their screens here, each with the module that guards it.
 const SCREENS = [
+  { path: '/vouchers', label: 'Vouchers', icon: 'vouchers', module: 'vouchers', Screen: Vouchers },
   { path: '/accounts', label: 'Accounts', icon: 'accounts', module: 'accounts', Screen: Accounts },
   { path: '/voucher-types', label: 'Voucher types', icon: 'types', module: 'voucher_types', Screen: VoucherTypes },
+  { path: '/periods', label: 'Fiscal periods', icon: 'periods', module: 'periods', Screen: Periods },
+  { path: '/audit', label: 'Audit log', icon: 'audit', module: 'audit', Screen: Audit },
   { path: '/users', label: 'Users', icon: 'users', module: 'users', Screen: Users },
   { path: '/roles', label: 'Roles', icon: 'roles', module: 'users', Screen: Roles },
   { path: '/departments', label: 'Departments', icon: 'departments', module: 'users', Screen: Departments },
@@ -92,6 +99,7 @@ function Shell() {
       <main>
         <Routes>
           {screens.map((s) => <Route key={s.path} path={s.path} element={<s.Screen />} />)}
+          {session.can('vouchers', 'read') && <Route path="/vouchers/:id" element={<VoucherPage />} />}
           <Route path="*" element={screens[0] ? <Navigate to={screens[0].path} replace /> : (
             <div className="page"><header><h1>Welcome, {session.user.name}</h1></header>
               <p>Your role has no screens yet. Ask an administrator for access.</p>

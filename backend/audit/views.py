@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import mixins, serializers, viewsets
 
 from .models import AuditLog
@@ -19,6 +20,12 @@ class AuditViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = AuditSerializer
 
     def get_queryset(self):
-        return AuditLog.objects.filter(
+        rows = AuditLog.objects.filter(
             organization=self.request.membership.organization
         ).select_related("user")
+        if q := self.request.query_params.get("q", "").strip():
+            rows = rows.filter(
+                Q(user__email__icontains=q) | Q(action__icontains=q)
+                | Q(record_type__icontains=q) | Q(record_label__icontains=q)
+            )
+        return rows
