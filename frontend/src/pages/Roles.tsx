@@ -47,7 +47,7 @@ function Editor({ item, onClose, onDone }: EditorProps<Role>) {
   })
   const remove = () => run(async () => {
     await api(`roles/${item!.id}/`, 'DELETE')
-    onDone('Role deleted')
+    onDone('Role deleted', true)
   })
   return (
     <Dialog title={item ? 'Role' : 'New role'} onClose={onClose}>
@@ -83,7 +83,7 @@ function Editor({ item, onClose, onDone }: EditorProps<Role>) {
 }
 
 export const Roles = () => (
-  <ListPage<Role> title="Roles" noun="role" path="roles" name={(r) => r.name} Editor={Editor}
+  <ListPage<Role> title="Roles" noun="role" module="users" path="roles" name={(r) => r.name} Editor={Editor}
     columns={[
       { title: 'Name', width: '40%', cell: (r) => r.name },
       { title: 'Can use', width: '40%', cell: (r) => {

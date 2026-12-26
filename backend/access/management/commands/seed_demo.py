@@ -4,6 +4,7 @@ from django.db import transaction
 
 from access.models import Department, Membership, User
 from access.services import create_organization
+from ledger.starter import add_chart, add_voucher_types
 
 PASSWORD = "ledger-demo-2026"
 
@@ -31,4 +32,6 @@ class Command(BaseCommand):
                 user=User.objects.create_user(email, name, PASSWORD),
                 organization=org, role=org.roles.get(name=role), department=finance,
             )
+        add_chart(org)
+        add_voucher_types(org)
         self.stdout.write(self.style.SUCCESS(f"Sign in as admin@example.com / {PASSWORD}"))

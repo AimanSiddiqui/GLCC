@@ -52,7 +52,7 @@ function Editor({ item, onClose, onDone }: EditorProps<Member>) {
   })
   const remove = () => run(async () => {
     await api(`members/${item!.id}/`, 'DELETE')
-    onDone('User deleted')
+    onDone('User deleted', true)
   })
   if (resetting && item) return <ResetPassword item={item} onClose={onClose} onDone={onDone} />
   const loadError = roles.error ?? departments.error
@@ -97,7 +97,7 @@ function Editor({ item, onClose, onDone }: EditorProps<Member>) {
 }
 
 export const Users = () => (
-  <ListPage<Member> title="Users" noun="user" path="members" name={(m) => m.name} Editor={Editor}
+  <ListPage<Member> title="Users" noun="user" module="users" path="members" name={(m) => m.name} Editor={Editor}
     columns={[
       { title: 'Name', width: '26%', cell: (m) => m.name },
       { title: 'Email', width: '32%', cell: (m) => m.email },

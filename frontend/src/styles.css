@@ -69,9 +69,18 @@ th { font-weight: 500; font-size: 14px; text-align: left; color: var(--soft); he
 .table td:first-child { padding: 0 4px; }
 .row { width: 100%; background: transparent; justify-content: start; padding: 0 10px; }
 .row:hover { background: transparent; }
+.first { display: flex; align-items: center; }
+.first .row { flex: 1; overflow: hidden; }
+.first .row > span { overflow: hidden; text-overflow: ellipsis; }
+.code { color: var(--soft); font-variant-numeric: tabular-nums; margin-right: 12px; }
+.leaf { font-weight: 500; }
+.indent { flex: none; display: flex; }
+.pair.code-name { grid-template-columns: 1fr 2fr; }
+.fold { width: 32px; padding: 0; background: transparent; color: var(--soft); flex: none; }
 .pill { padding: 3px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; background: #e4e8ee; color: #424a55; }
 .pill.on { background: var(--tint); color: var(--deep); }
 .empty { padding: 28px; text-align: center; }
+div.empty { display: grid; gap: 14px; justify-items: center; }
 .sheet > footer { margin-top: auto; padding: 10px 26px; display: flex; align-items: center; gap: 10px; color: var(--soft); }
 .sheet > footer span:first-child { margin-right: auto; }
 .sheet > footer button { padding: 0; width: 44px; background: transparent; }

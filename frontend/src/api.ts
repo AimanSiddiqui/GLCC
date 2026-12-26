@@ -82,4 +82,15 @@ export type Role = {
   member_count?: number
 }
 export type Department = { id: number; code: string; name: string; member_count?: number }
+export type VoucherType = { id: number; code: string; name: string }
+export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense'
+export type Account = {
+  id: number
+  code: string
+  name: string
+  type: AccountType
+  parent: number | null
+  is_postable: boolean
+  is_active: boolean
+}
 export type Module = { module: string; label: string; actions: Action[] }

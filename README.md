@@ -2,8 +2,9 @@
 
 A general ledger web app: Django REST API and React client.
 
-**Built so far (phase 1):** sign-in, organizations, users, departments, roles with
-read / write / delete / post access per module, and an audit log of every change.
+**Built so far:** sign-in, organizations, users, departments, roles with read / write /
+delete / post access per module, an audit log of every change, the chart of accounts and
+voucher types.
 
 ## Run it locally
 
@@ -63,12 +64,20 @@ cd frontend; npm test; npm run build
 The module list is in `backend/access/catalogue.py`. A new API view sets `module` to one of
 its names; a view that sets none is refused.
 
+## Account rules
+
+- An account is either a group or takes entries, never both.
+- An account has the same type as its group, and can't sit inside itself.
+- A group can be deleted, or switched off, only once no accounts (or active accounts) are in it.
+- A new organization starts empty. Both lists offer to add a standard set.
+
 ## Keyboard
 
 | Key | Action |
 |---|---|
-| Alt+1, 2, 3 | Switch screen |
+| Alt+1 to Alt+5 | Switch screen, in menu order |
 | Up / Down, Enter | Move through a list, open a row |
+| Right / Left | Open or close a group of accounts |
 | PgUp / PgDn | Previous or next page |
 | Ctrl+S or Ctrl+Enter | Save a form |
 | Esc | Close a form |

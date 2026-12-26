@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "access",
     "audit",
+    "ledger",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
