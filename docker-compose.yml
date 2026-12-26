@@ -1,0 +1,12 @@
+# PostgreSQL for local development, on 5433 so it can sit beside an installed one.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+volumes:
+  db:
