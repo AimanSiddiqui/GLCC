@@ -4,14 +4,17 @@ from rest_framework.exceptions import APIException, PermissionDenied, Validation
 from rest_framework.response import Response
 
 from access.catalogue import POST
+from access.serializers import OrgField
 from access.views import OrgViewSet
 from audit.services import record
 
+from .closing import close_year, overview, undo_closing
 from .models import Account, FiscalPeriod, Voucher, VoucherType
+from .report_views import exact
 from .serializers import (
     AccountSerializer, PeriodSerializer, VoucherSerializer, VoucherTypeSerializer,
 )
-from .services import post_voucher, reverse_voucher
+from .services import last_closing, long_date, post_voucher, reverse_voucher
 from .starter import add_chart, add_periods, add_voucher_types
 
 
@@ -69,6 +72,13 @@ class VoucherTypeViewSet(StarterMixin, OrgViewSet):
             raise ValidationError({"detail": "Vouchers use this type, so it can't be deleted."})
 
 
+class CloseYearForm(serializers.Serializer):
+    end = serializers.DateField()
+    account = OrgField(queryset=Account.objects.all())
+    type = OrgField(queryset=VoucherType.objects.all())
+    profit = serializers.DecimalField(max_digits=20, decimal_places=2)
+
+
 class PeriodViewSet(StarterMixin, OrgViewSet):
     module = "periods"
     queryset = FiscalPeriod.objects.order_by("-start")
@@ -91,8 +101,57 @@ class PeriodViewSet(StarterMixin, OrgViewSet):
     def reopen(self, request, pk=None):
         return self.dispatch_write(self.switch, request, False)
 
+    @action(detail=False, url_path="year-end", required_action=POST)
+    def year_end(self, request):
+        end = None
+        if given := request.query_params.get("end"):
+            end = serializers.DateField().run_validation(given)
+        return Response(exact(overview(request.membership.organization, end)))
+
+    @action(detail=False, methods=["post"], url_path="close-year", required_action=POST)
+    def close_year(self, request):
+        return self.dispatch_write(self.do_close_year, request)
+
+    @action(detail=False, methods=["post"], url_path="undo-close-year", required_action=POST)
+    def undo_close_year(self, request):
+        return self.dispatch_write(self.do_undo_close_year, request)
+
+    def require_posting(self):
+        if not self.request.membership.can("vouchers", POST):
+            raise PermissionDenied("This posts a voucher, and your role can't post vouchers.")
+
+    def log_posted(self, voucher):
+        after = VoucherSerializer(voucher, context=self.get_serializer_context()).data
+        record(self.request.membership, "posted", voucher,
+               after={k: v for k, v in after.items() if k != "id"})
+
+    def do_close_year(self, request):
+        self.require_posting()
+        form = CloseYearForm(data=request.data, context=self.get_serializer_context())
+        form.is_valid(raise_exception=True)
+        given, org = form.validated_data, request.membership.organization
+        voucher, closed = close_year(org, kind=given.pop("type"), user=request.user, **given)
+        self.log_posted(voucher)
+        for period in closed:
+            record(request.membership, "closed", period)
+        return Response({"voucher": voucher.pk, "number": voucher.number}, status=201)
+
+    def do_undo_close_year(self, request):
+        self.require_posting()
+        original, voucher = undo_closing(
+            request.membership.organization, request.data.get("voucher"), request.user
+        )
+        record(request.membership, "reversed", original)
+        self.log_posted(voucher)
+        return Response({"voucher": voucher.pk, "number": voucher.number}, status=201)
+
     def switch(self, request, closed):
         period = self.get_object()
+        last = None if closed else last_closing(period.organization)
+        if last and period.start <= last.date:
+            raise ValidationError({"detail": (
+                f"The books are closed up to {long_date(last.date)}. Undo the year-end closing first."
+            )})
         if closed and (drafts := period.draft_vouchers().count()):
             raise ValidationError(
                 {"detail": f"Post or delete the drafts dated in this period first ({drafts})."}

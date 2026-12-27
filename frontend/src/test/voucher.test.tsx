@@ -215,6 +215,71 @@ test('from the trial balance to a voucher and back, by keyboard', async () => {
   expect(await screen.findByLabelText('Account')).toHaveValue('5120  Rent')
 })
 
+test('statements lead to the ledger, and a loss is called a loss', async () => {
+  const row = (id: number | null, name: string, amount: string, is_group = false) =>
+    ({ id, code: '', name, depth: 1, is_group, amount })
+  const user = start('/reports?view=income&start=2026-01-01&end=2026-06-30', [], { ...REPORT,
+    'GET reports/income-statement/': [200, { profit: '-100.00', sections: [
+      { type: 'income', total: '0.00', rows: [] }, { type: 'expense', total: '100.00', rows: [row(2, 'Rent', '100.00')] } ] }],
+    'GET reports/balance-sheet/': [200, { assets: '-100.00', funding: '-100.00', sections: [
+      { type: 'asset', total: '-100.00', rows: [row(1, 'Bank', '-100.00')] },
+      { type: 'equity', total: '-100.00', rows: [row(null, 'Profit not closed yet', '-100.00')] } ] }],
+  })
+  expect(await screen.findByText('Net loss')).toHaveTextContent('Net loss 100.00')
+  await user.click(screen.getByRole('tab', { name: 'Balance sheet' }))
+  expect(await screen.findByText('Profit not closed yet')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /not closed yet/ })).toBeNull()
+  expect(screen.getByText('Liabilities and equity')).toHaveTextContent('−100.00')
+  await user.click(screen.getByRole('tab', { name: 'Income statement' }))
+  await screen.findByText('Rent')
+  await user.keyboard('{ArrowDown}{Enter}')
+  expect(await screen.findByText('PV-0001')).toBeVisible()
+  expect(screen.getByLabelText('To')).toHaveValue('2026-06-30')
+})
+
+const YEAR_END = {
+  last: null, ends: ['2026-12-31', '2026-11-30'], end: '2026-12-31', accounts: [{ id: 5, label: '3120 Retained earnings' }],
+  types: [{ id: 1, label: 'Journal' }], account: 5, type: 1, income: '500.00', expense: '120.00', profit: '380.00',
+  drafts: 0, open_periods: 12,
+}
+const periods = (more: typeof replies, vouchers: Action[] = ['read', 'post']) => start('/periods', [], {
+  'GET auth/session/': [200, { ...REPORT['GET auth/session/'][1] as object, permissions: { periods: ['read', 'post'], vouchers } }],
+  'GET periods/': [200, { count: 1, results: [{ id: 1, name: 'December 2026', start: '2026-12-01', end: '2026-12-31', is_closed: false }] }],
+  ...more,
+})
+
+test('closing the year sends the figures that were on screen', async () => {
+  const user = periods({ 'GET periods/year-end/': [200, YEAR_END], 'POST periods/close-year/': [201, { voucher: 9, number: 'JV-0001' }] })
+  await user.click(await screen.findByRole('button', { name: 'Close year' }))
+  expect(await screen.findByText(/12 open periods close/)).toBeVisible()
+  expect(screen.getByLabelText('Last day of the year')).toHaveFocus()
+  await user.keyboard('{Control>}{Enter}{/Control}')
+  expect(await screen.findByText('Year closed with JV-0001')).toBeVisible()
+  expect(body('POST periods/close-year/')).toEqual({ end: '2026-12-31', account: '5', type: '1', profit: '380.00' })
+})
+
+test('drafts stop the closing, and undoing asks first', async () => {
+  const user = periods({
+    'GET periods/year-end/': [200, { ...YEAR_END, drafts: 2, last: { date: '2025-12-31', voucher: 4, number: 'JV-0009' } }],
+    'POST periods/undo-close-year/': [201, { voucher: 10, number: 'JV-0010' }],
+  })
+  await user.click(await screen.findByRole('button', { name: 'Close year' }))
+  expect(await screen.findByText(/drafts dated up to this day first \(2\)/)).toBeVisible()
+  await user.keyboard('{Control>}{Enter}{/Control}')
+  await user.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(screen.getByRole('button', { name: 'Keep it closed' })).toHaveFocus()
+  expect(sent.some((s) => s.key.startsWith('POST'))).toBe(false)
+  await user.click(screen.getByRole('button', { name: 'Undo closing' }))
+  expect(await screen.findByText('Closing undone with JV-0010')).toBeVisible()
+  expect(body('POST periods/undo-close-year/')).toEqual({ voucher: 4 })
+})
+
+test('closing the year needs the right to post vouchers', async () => {
+  periods({}, ['read'])
+  expect(await screen.findByText('December 2026')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Close year' })).toBeNull()
+})
+
 test('the ledger offers switched-off accounts, but no groups', async () => {
   const user = start('/reports?view=ledger', [], REPORT)
   expect(await screen.findByText('Choose an account to see its entries.')).toBeVisible()

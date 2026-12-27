@@ -149,6 +149,7 @@ export function ListFrame<T extends { id: number }>(props: Common<T> & {
 export function ListPage<T extends { id: number }>({ Editor, filter, ...props }: Common<T> & {
   Editor?: ComponentType<EditorProps<T>>
   onOpen?: (row: T | null) => void
+  tools?: ReactNode
   filter?: { name: string; label: string; options: Record<string, string> }
 }) {
   const { path } = props
@@ -164,12 +165,12 @@ export function ListPage<T extends { id: number }>({ Editor, filter, ...props }:
   })
   return (
     <ListFrame {...props} renderEditor={(p) => Editor && <Editor {...p} />}
-      tools={filter && (
+      tools={<>{props.tools}{filter && (
         <select aria-label={filter.label} value={chosen}
           onChange={(e) => { setChosen(e.target.value); setPage(1) }}>
           {Object.entries(filter.options).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-      )} rows={query.data?.results} count={query.data?.count ?? 0} page={page}
+      )}</>} rows={query.data?.results} count={query.data?.count ?? 0} page={page}
       onPage={setPage} q={q} onSearch={(text) => { setQ(text); setPage(1) }} error={query.error} />
   )
 }

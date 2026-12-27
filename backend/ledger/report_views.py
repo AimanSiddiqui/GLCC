@@ -30,17 +30,20 @@ class TrialBalanceQuery(serializers.Serializer):
     as_of = serializers.DateField()
 
 
-class LedgerQuery(serializers.Serializer):
-    account = OrgField(queryset=Account.objects.all())
+class DatesQuery(serializers.Serializer):
     start = serializers.DateField()
     end = serializers.DateField()
-    page = serializers.IntegerField(min_value=1, default=1)
-    page_size = serializers.IntegerField(min_value=1, max_value=200, default=8)
 
     def validate(self, data):
         if data["end"] < data["start"]:
             raise ValidationError({"end": "The end can't be before the start."})
         return data
+
+
+class LedgerQuery(DatesQuery):
+    account = OrgField(queryset=Account.objects.all())
+    page = serializers.IntegerField(min_value=1, default=1)
+    page_size = serializers.IntegerField(min_value=1, max_value=200, default=8)
 
 
 class ReportView(APIView):
@@ -75,6 +78,29 @@ class TrialBalanceView(ReportView):
     def print(self, member, given, now):
         data = self.figures(member.organization, given)
         return f"trial-balance-{given['as_of']}", pdf.trial_balance_pdf(member, data, now)
+
+
+class IncomeStatementView(ReportView):
+    query = DatesQuery
+
+    def figures(self, org, given):
+        return reports.income_statement(org, given["start"], given["end"])
+
+    def print(self, member, given, now):
+        data = self.figures(member.organization, given)
+        name = f"income-statement-{given['start']}-to-{given['end']}"
+        return name, pdf.income_statement_pdf(member, data, now)
+
+
+class BalanceSheetView(ReportView):
+    query = TrialBalanceQuery
+
+    def figures(self, org, given):
+        return reports.balance_sheet(org, given["as_of"])
+
+    def print(self, member, given, now):
+        data = self.figures(member.organization, given)
+        return f"balance-sheet-{given['as_of']}", pdf.balance_sheet_pdf(member, data, now)
 
 
 class GeneralLedgerView(ReportView):

@@ -1,9 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Period } from '../api'
 import { showDate } from '../dates'
 import { useSession } from '../session'
-import { Dialog, Field, Form, useSubmit } from '../ui'
+import { Dialog, Field, Form, useSubmit, useToast } from '../ui'
 import { EditorButtons, ListPage, type EditorProps } from './ListPage'
+import { YearEnd } from './YearEnd'
 
 function Editor({ item, onClose, onDone }: EditorProps<Period>) {
   const { can } = useSession()
@@ -48,8 +50,16 @@ function Editor({ item, onClose, onDone }: EditorProps<Period>) {
   )
 }
 
-export const Periods = () => (
+export function Periods() {
+  const { can } = useSession()
+  const toast = useToast()
+  const client = useQueryClient()
+  const [closing, setClosing] = useState(false)
+  return <>
   <ListPage<Period> title="Fiscal periods" noun="period" module="periods" path="periods"
+    tools={can('periods', 'post') && can('vouchers', 'post') && (
+      <button type="button" onClick={() => setClosing(true)}>Close year</button>
+    )}
     starter="Add the months of this year" name={(p) => p.name} Editor={Editor} columns={[
       { title: 'Name', width: '37%', cell: (p) => p.name },
       { title: 'Start', width: '22%', cell: (p) => showDate(p.start) },
@@ -58,4 +68,10 @@ export const Periods = () => (
         <span className={p.is_closed ? 'pill' : 'pill on'}>{p.is_closed ? 'Closed' : 'Open'}</span>
       ) },
     ]} />
-)
+    {closing && <YearEnd onClose={() => setClosing(false)} onDone={(message) => {
+      setClosing(false)
+      toast(message)
+      void client.invalidateQueries()
+    }} />}
+  </>
+}

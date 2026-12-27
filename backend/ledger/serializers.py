@@ -145,7 +145,7 @@ class VoucherSerializer(OrgSerializer):
         fields = [
             "id", "type", "type_name", "number", "date", "reference", "note", "status",
             "version", "amount", "lines", "reverses", "reverses_number", "reversed_by",
-            "reversed_by_number", "created_by", "posted_by", "posted_at",
+            "reversed_by_number", "is_closing", "created_by", "posted_by", "posted_at",
         ]
         read_only_fields = ["number", "reverses", "posted_at"]
 

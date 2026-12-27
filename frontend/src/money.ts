@@ -16,4 +16,6 @@ export function formatAmount(cents: bigint): string {
 
 /** An amount as the server sends it, "1234.50", in the form people read. */
 export const showAmount = (text: string) => formatAmount(parseAmount(text) ?? 0n)
+/** The same for figures that can be negative, such as a loss. */
+export const showSigned = (text: string) => (text.startsWith('-') ? '−' : '') + showAmount(text.replace('-', ''))
 export const toServer = (cents: bigint) => formatAmount(cents).replaceAll(',', '')

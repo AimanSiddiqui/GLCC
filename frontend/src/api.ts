@@ -133,6 +133,7 @@ export type Voucher = {
   reverses: number | null
   reverses_number: string | null
   reversed_by_number: string | null
+  is_closing?: boolean
   created_by: string
   posted_by: string | null
 }
@@ -160,5 +161,27 @@ export type LedgerReport = {
     id: number; voucher: number; date: string; number: string; description: string
     debit: string; credit: string; balance: string
   }[]
+}
+export type Section = {
+  type: AccountType
+  total: string
+  /** No id means a line that isn't an account, such as profit not closed yet. */
+  rows: { id: number | null; code: string; name: string; depth: number; is_group: boolean; amount: string }[]
+}
+export type IncomeStatement = { sections: Section[]; profit: string }
+export type BalanceSheet = { sections: Section[]; assets: string; funding: string }
+export type YearEnd = {
+  last: { date: string; voucher: number; number: string } | null
+  ends: string[]
+  end: string | null
+  accounts: { id: number; label: string }[]
+  types: { id: number; label: string }[]
+  account: number | null
+  type: number | null
+  income: string
+  expense: string
+  profit: string
+  drafts: number
+  open_periods: number
 }
 export type Module = { module: string; label: string; actions: Action[] }

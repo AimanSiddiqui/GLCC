@@ -114,6 +114,8 @@ class Voucher(models.Model):
     reverses = models.OneToOneField(
         "self", models.PROTECT, null=True, related_name="reversed_by"
     )
+    # Year-end closings and their reversals. The income statement leaves them out.
+    is_closing = models.BooleanField(default=False, editable=False)
     created_by = models.ForeignKey("access.User", models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     posted_by = models.ForeignKey("access.User", models.PROTECT, null=True, related_name="+")

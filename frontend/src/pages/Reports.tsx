@@ -1,24 +1,31 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { api, download, type Account, type LedgerReport, type TrialBalance } from '../api'
+import {
+  api, download, type Account, type BalanceSheet, type IncomeStatement, type LedgerReport,
+  type Section, type TrialBalance,
+} from '../api'
 import { showDate, today } from '../dates'
-import { showAmount } from '../money'
+import { showAmount, showSigned } from '../money'
 import { useSession } from '../session'
 import { Icon, useSubmit } from '../ui'
 import { AccountPicker } from './AccountPicker'
 import { TYPES } from './Accounts'
 
-const VIEWS = { trial: 'Trial balance', ledger: 'General ledger', chart: 'Chart of accounts' }
+const VIEWS = {
+  trial: 'Trial balance', ledger: 'Ledger', income: 'Income statement', balance: 'Balance sheet', chart: 'Accounts',
+}
+const TITLES = { asset: 'Assets', liability: 'Liabilities', equity: 'Equity', income: 'Income', expense: 'Expenses' }
 type View = keyof typeof VIEWS
 const ROWS = 7
+const DENSE_ROWS = 10 // statements read better with more of them in view
 
 const amount = (text: string) => (Number(text) ? showAmount(text) : '')
 /** Balances are debit minus credit, so a minus sign means a credit balance. */
 export const balance = (text: string) =>
   Number(text) ? `${showAmount(text.replace('-', ''))} ${text.startsWith('-') ? 'Cr' : 'Dr'}` : '0.00'
 
-type Row = { key: number; label: string; cells: ReactNode[]; open?: () => void }
+type Row = { key: number | string; label: string; cells: ReactNode[]; open?: () => void; strong?: boolean }
 type Sheet = {
   heads: { title: string; width: string; end?: boolean }[]
   rows: Row[] | undefined
@@ -52,7 +59,7 @@ export function Reports() {
 
   const chart = useQuery({
     queryKey: ['reports', 'chart'], queryFn: () => api<(Account & { depth: number })[]>('reports/chart/'),
-    enabled: view !== 'trial',
+    enabled: view === 'ledger' || view === 'chart',
   })
   const trialPath = `as_of=${asOf}`
   const trial = useQuery({
@@ -68,9 +75,38 @@ export function Reports() {
     placeholderData: (old, query) => (query?.queryKey[1] === ledgerPath ? old : undefined),
   })
 
+  const income = useQuery({
+    queryKey: ['reports', 'income', start, end],
+    queryFn: () => api<IncomeStatement>(`reports/income-statement/?start=${start}&end=${end}`),
+    enabled: view === 'income' && !!start && !!end, placeholderData: keepPreviousData,
+  })
+  const position = useQuery({
+    queryKey: ['reports', 'balance', asOf],
+    queryFn: () => api<BalanceSheet>(`reports/balance-sheet/?${trialPath}`),
+    enabled: view === 'balance' && !!asOf, placeholderData: keepPreviousData,
+  })
+
+  const dense = view === 'income' || view === 'balance'
+  const size = dense ? DENSE_ROWS : ROWS
   const cut = <T,>(all: T[] | undefined) => {
-    const page = Math.min(wanted, Math.max(1, Math.ceil((all?.length ?? 0) / ROWS)))
-    return all?.slice((page - 1) * ROWS, page * ROWS)
+    const page = Math.min(wanted, Math.max(1, Math.ceil((all?.length ?? 0) / size)))
+    return all?.slice((page - 1) * size, page * size)
+  }
+  const statement = (sections: Section[] | undefined, from: string, to: string): Sheet => {
+    const used = sections?.filter((s) => s.rows.length)
+    const rows = used?.flatMap((s): Row[] => [
+      { key: s.type, label: '', strong: true, cells: [TITLES[s.type as keyof typeof TITLES], '', showSigned(s.total)] },
+      ...s.rows.map((r) => ({
+        key: r.id ?? 'unclosed', label: `Open the ledger of ${r.name}`,
+        cells: [<span style={{ paddingLeft: r.depth * 20 }}>{r.name}</span>, r.code, showSigned(r.amount)],
+        open: r.id && !r.is_group
+          ? () => set({ view: 'ledger', account: r.id!, start: from, end: to }, true) : undefined,
+      })),
+    ])
+    return {
+      heads: [{ title: 'Account', width: '60%' }, { title: 'Code', width: '15%' }, { title: 'Amount', width: '25%', end: true }],
+      rows: cut(rows), count: rows?.length ?? 0, empty: 'Nothing was posted for these dates.',
+    }
   }
   const sheets: Record<View, () => Sheet> = {
     trial: () => ({
@@ -109,6 +145,19 @@ export function Reports() {
         <span>Closing <b>{balance(ledger.data.closing)}</b></span>
       </>,
     }),
+    income: () => ({
+      ...statement(income.data?.sections, start, end),
+      footer: income.data && (
+        <span>{income.data.profit.startsWith('-') ? 'Net loss' : 'Net profit'} <b>{showSigned(income.data.profit.replace('-', ''))}</b></span>
+      ),
+    }),
+    balance: () => ({
+      ...statement(position.data?.sections, `${asOf.slice(0, 4)}-01-01`, asOf),
+      footer: position.data && <>
+        <span>Assets <b>{showSigned(position.data.assets)}</b></span>
+        <span>Liabilities and equity <b>{showSigned(position.data.funding)}</b></span>
+      </>,
+    }),
     chart: () => ({
       heads: [
         { title: 'Code', width: '24%' }, { title: 'Account', width: '36%' }, { title: 'Type', width: '14%' },
@@ -126,14 +175,16 @@ export function Reports() {
     }),
   }
   const { heads, rows, count, empty, footer } = (sheets[view] ?? sheets.trial)()
-  const pages = Math.max(1, Math.ceil(count / ROWS))
+  const pages = Math.max(1, Math.ceil(count / size))
   const page = Math.min(wanted, pages)
   const turn = (to: number) => to >= 1 && to <= pages && set({ page: to })
-  const error = { trial, ledger, chart }[view]?.error ?? (view === 'ledger' ? chart.error : null)
+  const error = { trial, ledger, income, balance: position, chart }[view]?.error ?? (view === 'ledger' ? chart.error : null)
 
   const pdf = () => run(() => download({
     trial: `reports/trial-balance/pdf/?${trialPath}`,
     ledger: `reports/general-ledger/pdf/?${ledgerPath}`,
+    income: `reports/income-statement/pdf/?start=${start}&end=${end}`,
+    balance: `reports/balance-sheet/pdf/?${trialPath}`,
     chart: 'reports/chart/pdf/',
   }[view]))
 
@@ -182,26 +233,28 @@ export function Reports() {
         </button>
       </header>
       {view !== 'chart' && <div className="details">
-        {view === 'trial' && (
+        {(view === 'trial' || view === 'balance') && (
           <label>As of<input type="date" value={asOf} onChange={(e) => set({ as_of: e.target.value })} /></label>
         )}
-        {view === 'ledger' && <>
+        {view === 'ledger' && (
           <div className="labelled"><span>Account</span>
             <AccountPicker key={pickerText} accounts={chart.data ?? []} value={account} disabled={!chart.data}
               up={false} inactive ref={null} onPick={(id) => id && set({ account: id })}
               onNext={() => setPickerText((n) => n + 1)} />
           </div>
+        )}
+        {(view === 'ledger' || view === 'income') && <>
           <label>From<input type="date" value={start} onChange={(e) => set({ start: e.target.value })} /></label>
           <label>To<input type="date" value={end} onChange={(e) => set({ end: e.target.value })} /></label>
         </>}
       </div>}
       <section className="sheet">
-        <div className="table"><table>
+        <div className={dense ? 'table dense' : 'table'}><table>
           <thead><tr>{heads.map((h) => (
             <th key={h.title} scope="col" className={h.end ? 'end' : undefined} style={{ width: h.width }}>{h.title}</th>
           ))}</tr></thead>
           <tbody ref={body}>{!error && rows?.map((r) => (
-            <tr key={r.key} onClick={r.open} className={r.open ? undefined : 'still'}>{r.cells.map((cell, i) => (
+            <tr key={r.key} onClick={r.open} className={`${r.open ? '' : 'still'} ${r.strong ? 'strong' : ''}`}>{r.cells.map((cell, i) => (
               <td key={i} className={heads[i]!.end ? 'end' : undefined}>
                 {i || !r.open ? cell : <button type="button" className="row" aria-label={r.label}>{cell}</button>}
               </td>

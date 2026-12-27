@@ -4,8 +4,9 @@ A general ledger web app: Django REST API and React client.
 
 **Built so far:** sign-in, organizations, users, departments, roles with read / write /
 delete / post access per module, an audit log of every change, the chart of accounts,
-voucher types, fiscal periods, vouchers with posting and reversal, and reports on
-screen and as PDF: trial balance, general ledger and chart of accounts.
+voucher types, fiscal periods, vouchers with posting and reversal, year-end
+closing, and reports on screen and as PDF: trial balance, general ledger, income statement,
+balance sheet and chart of accounts.
 
 ## Run it locally
 
@@ -91,6 +92,17 @@ its names; a view that sets none is refused.
 - A posted voucher is never edited or deleted. Reversing it posts a second one with the sides swapped.
 - Saving or posting an outdated copy is refused, so nobody overwrites or approves unseen changes.
 - Amounts go up to 9,999,999,999,999.99 with two decimals.
+
+## Year-end closing
+
+- **Fiscal periods > Close year** posts one voucher that moves all income and expenses into an
+  equity account, and closes every period up to that day. It needs post access to both fiscal
+  periods and vouchers, and no drafts may be left up to that day.
+- Nothing up to that day can change afterwards, not even through a period that is added later.
+- Only the latest closing can be undone. That posts a reversal, so both stay visible.
+- The income statement leaves closing vouchers out, so a closed year still shows its result. The
+  trial balance includes them.
+- Until a year is closed, the balance sheet shows its result as "Profit not closed yet".
 
 ## Keyboard
 

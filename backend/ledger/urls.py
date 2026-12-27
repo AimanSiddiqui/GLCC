@@ -1,7 +1,9 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from .report_views import ChartView, GeneralLedgerView, TrialBalanceView
+from .report_views import (
+    BalanceSheetView, ChartView, GeneralLedgerView, IncomeStatementView, TrialBalanceView,
+)
 from .views import AccountViewSet, PeriodViewSet, VoucherTypeViewSet, VoucherViewSet
 
 router = SimpleRouter()
@@ -12,6 +14,7 @@ router.register("vouchers", VoucherViewSet)
 
 REPORTS = {
     "trial-balance": TrialBalanceView, "general-ledger": GeneralLedgerView, "chart": ChartView,
+    "income-statement": IncomeStatementView, "balance-sheet": BalanceSheetView,
 }
 urlpatterns = [
     *router.urls,

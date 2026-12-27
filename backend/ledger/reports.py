@@ -24,12 +24,14 @@ def totals(lines):
     return found["debit"] or ZERO, found["credit"] or ZERO
 
 
+def balances(lines):
+    """Debit minus credit per account id."""
+    rows = lines.order_by().values("account").annotate(debit=Sum("debit"), credit=Sum("credit"))
+    return {row["account"]: row["debit"] - row["credit"] for row in rows}
+
+
 def trial_balance(org, as_of):
-    sums = {
-        row["account"]: row["debit"] - row["credit"]
-        for row in posted_lines(org).filter(voucher__date__lte=as_of)
-        .order_by().values("account").annotate(debit=Sum("debit"), credit=Sum("credit"))
-    }
+    sums = balances(posted_lines(org).filter(voucher__date__lte=as_of))
     rows = []
     for account in Account.objects.filter(organization=org, pk__in=sums).order_by("code"):
         balance = sums[account.pk]
@@ -75,11 +77,78 @@ def general_ledger(account, start, end, offset=0, limit=None):
     }
 
 
-def chart_of_accounts(org):
-    """Every account after its group, with its depth. Siblings sort by code."""
+def section(children, type_, sums):
+    """The accounts of one type in their groups, each group with its total.
+
+    Income, liabilities and equity normally hold credits, so there a credit counts up.
+    """
+    sign = 1 if type_ in (Account.Type.ASSET, Account.Type.EXPENSE) else -1
+
+    def walk(accounts, depth):
+        rows, total = [], ZERO
+        for a in accounts:
+            if a.is_postable:
+                inner, amount = [], sign * sums.get(a.pk, ZERO)
+                if not amount:
+                    continue
+            else:
+                inner, amount = walk(children.get(a.pk, []), depth + 1)
+                if not inner:
+                    continue
+            rows.append({"id": a.pk, "code": a.code, "name": a.name, "depth": depth,
+                         "is_group": not a.is_postable, "amount": amount})
+            rows += inner
+            total += amount
+        return rows, total
+
+    roots = [a for a in children.get(None, []) if a.type == type_]
+    # A single top group, such as "Assets", would only repeat the title of the section.
+    if len(roots) == 1 and not roots[0].is_postable:
+        roots = children.get(roots[0].pk, [])
+    rows, total = walk(roots, 1)
+    return {"type": type_, "rows": rows, "total": total}
+
+
+def income_statement(org, start, end):
+    """Without year-end closings, which would empty the very accounts this is about."""
+    sums = balances(posted_lines(org).filter(
+        voucher__date__range=(start, end), voucher__is_closing=False,
+        account__type__in=(Account.Type.INCOME, Account.Type.EXPENSE),
+    ))
+    children = children_by_parent(org)
+    income, expense = (
+        section(children, t, sums) for t in (Account.Type.INCOME, Account.Type.EXPENSE)
+    )
+    return {"start": start, "end": end, "sections": [income, expense],
+            "profit": income["total"] - expense["total"]}
+
+
+def balance_sheet(org, as_of):
+    sums = balances(posted_lines(org).filter(voucher__date__lte=as_of))
+    children = children_by_parent(org)
+    T = Account.Type
+    assets, liabilities, equity, income, expense = (
+        section(children, t, sums) for t in (T.ASSET, T.LIABILITY, T.EQUITY, T.INCOME, T.EXPENSE)
+    )
+    # Profit belongs to the owners from the day it is made, not only once the year is closed.
+    if unclosed := income["total"] - expense["total"]:
+        equity["rows"].append({"id": None, "code": "", "name": "Profit not closed yet",
+                               "depth": 1, "is_group": False, "amount": unclosed})
+        equity["total"] += unclosed
+    return {"as_of": as_of, "sections": [assets, liabilities, equity],
+            "assets": assets["total"], "funding": liabilities["total"] + equity["total"]}
+
+
+def children_by_parent(org):
     children = {}
     for account in Account.objects.filter(organization=org).order_by("code"):
         children.setdefault(account.parent_id, []).append(account)
+    return children
+
+
+def chart_of_accounts(org):
+    """Every account after its group, with its depth. Siblings sort by code."""
+    children = children_by_parent(org)
 
     def walk(parent, depth):
         for account in children.get(parent, []):

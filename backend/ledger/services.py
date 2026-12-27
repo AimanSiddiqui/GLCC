@@ -10,7 +10,21 @@ def refuse(message):
     raise ValidationError({"detail": message})
 
 
+def long_date(value):
+    return f"{value.day} {value:%b %Y}"
+
+
+def last_closing(org):
+    """The latest year-end closing still in force. Nothing may change up to its date."""
+    return Voucher.objects.filter(
+        organization=org, is_closing=True, reverses=None, reversed_by=None
+    ).order_by("-date").first()
+
+
 def check_period(org, date):
+    last = last_closing(org)
+    if last and date <= last.date:
+        refuse(f"The books are closed up to {long_date(last.date)}.")
     period = FiscalPeriod.objects.filter(
         organization=org, start__lte=date, end__gte=date
     ).first()
@@ -62,15 +76,21 @@ def reverse_voucher(original, date, user):
         refuse("Only posted vouchers can be reversed.")
     if hasattr(original, "reversed_by"):
         refuse(f"Already reversed by {original.reversed_by.number}.")
+    if original.is_closing:
+        refuse("This is a year-end closing. Undo it under Fiscal periods.")
     if original.reverses_id:
         refuse("This is a reversal itself. Enter a new voucher instead.")
     if date < original.date:
         refuse("A reversal can't be dated before the voucher it reverses.")
     check_period(original.organization, date)
+    return write_reversal(original, date, user)
+
+
+def write_reversal(original, date, user):
     voucher = Voucher(
         organization=original.organization, type=original.type, date=date,
         reference=original.reference, note=f"Reversal of {original.number}",
-        reverses=original, created_by=user,
+        reverses=original, created_by=user, is_closing=original.is_closing,
     )
     give_number(voucher, user)
     voucher.save()

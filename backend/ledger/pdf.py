@@ -152,6 +152,41 @@ def general_ledger_pdf(member, data, printed):
                        rows, {0, len(rows) - 1})
 
 
+TITLES = {"asset": "Assets", "liability": "Liabilities", "equity": "Equity",
+          "income": "Income", "expense": "Expenses"}
+
+
+def statement(member, title, subtitle, data, last, printed):
+    """Sections with their totals. `last` is the line that sums the whole statement up."""
+    rows, bold = [], set()
+
+    def strong(*row):
+        bold.add(len(rows))
+        rows.append(row)
+
+    for part in data["sections"]:
+        name = TITLES[part["type"]]
+        strong("", name, "")
+        for r in part["rows"]:
+            indent = "\u00a0" * 5 * r["depth"]
+            rows.append((r["code"], indent + r["name"], f"{r['amount']:,.2f}"))
+        strong("", f"Total {name.lower()}", f"{part['total']:,.2f}")
+    strong("", last[0], f"{last[1]:,.2f}")
+    report = Report(member, title, subtitle, printed)
+    return report.grid((16, 70, 28), (L, L, R), ("Code", "Account", "Amount"), rows, bold)
+
+
+def income_statement_pdf(member, data, printed):
+    return statement(member, "Income statement", f"{day(data['start'])} to {day(data['end'])}",
+                     data, ("Net loss" if data["profit"] < 0 else "Net profit", data["profit"]),
+                     printed)
+
+
+def balance_sheet_pdf(member, data, printed):
+    return statement(member, "Balance sheet", f"As of {day(data['as_of'])}",
+                     data, ("Total liabilities and equity", data["funding"]), printed)
+
+
 def chart_pdf(member, tree, printed):
     rows = [("\u00a0" * 5 * depth + a.code, a.name, a.get_type_display(),
              "Entries" if a.is_postable else "Group", "Active" if a.is_active else "Off")

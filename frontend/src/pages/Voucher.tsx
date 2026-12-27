@@ -237,7 +237,7 @@ function VoucherForm({ voucher, types, accounts }: {
           {voucher && draft && can('vouchers', 'delete') && (
             <button type="button" className="quiet" onClick={() => setDialog('delete')}>Delete</button>
           )}
-          {status === 'posted' && mayPost && !voucher!.reverses && (
+          {status === 'posted' && mayPost && !voucher!.reverses && !voucher!.is_closing && (
             <button type="button" onClick={() => setDialog('reverse')}>Reverse</button>
           )}
           {edit && <button type="button" disabled={busy} onClick={() => save(false)}>Save draft</button>}

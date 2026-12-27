@@ -154,6 +154,12 @@ th.end, td.end { text-align: right; font-variant-numeric: tabular-nums; }
 
 .table .still { cursor: default; }
 .table .still td:first-child { padding: 0 14px; }
+.dense td { height: 38px; }
+.dense .row { min-height: 36px; font-weight: 400; }
+.strong td { font-weight: 600; }
+.sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0; padding: 14px; background: var(--ground); border-radius: 12px; }
+.sums dt { font-size: 14px; color: var(--soft); }
+.sums dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .reports .details { align-items: end; }
 .reports > header h1 { margin-right: 12px; }
 .reports .details label { flex: 0 1 165px; }
