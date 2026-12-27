@@ -6,7 +6,8 @@ so they show up as two entries that cancel out. Balances are debit minus credit.
 
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import F, Sum
+from django.db.models.functions import TruncMonth
 
 from .models import Account, Voucher, VoucherLine
 
@@ -137,6 +138,46 @@ def balance_sheet(org, as_of):
         equity["total"] += unclosed
     return {"as_of": as_of, "sections": [assets, liabilities, equity],
             "assets": assets["total"], "funding": liabilities["total"] + equity["total"]}
+
+
+def months_until(as_of, count=12):
+    """The first day of the last `count` months, oldest first."""
+    last = as_of.year * 12 + as_of.month - 1
+    return [as_of.replace(year=n // 12, month=n % 12 + 1, day=1)
+            for n in range(last - count + 1, last + 1)]
+
+
+def overview(org, as_of):
+    """The last 12 months at a glance, the current one included."""
+    T = Account.Type
+    months = months_until(as_of)
+    lines = posted_lines(org).filter(
+        voucher__date__range=(months[0], as_of), voucher__is_closing=False,
+        account__type__in=(T.INCOME, T.EXPENSE),
+    )
+    found = {
+        (r["month"], r["type"]): r["debit"] - r["credit"]
+        for r in lines.order_by()
+        .values(month=TruncMonth("voucher__date"), type=F("account__type"))
+        .annotate(debit=Sum("debit"), credit=Sum("credit"))
+    }
+    rows = [{"month": m, "income": -found.get((m, T.INCOME), ZERO),
+             "expense": found.get((m, T.EXPENSE), ZERO)} for m in months]
+    income = sum((r["income"] for r in rows), ZERO)
+    expense = sum((r["expense"] for r in rows), ZERO)
+    spent = balances(lines.filter(account__type=T.EXPENSE))
+    top = sorted((pk for pk in spent if spent[pk] > 0), key=lambda pk: (-spent[pk], pk))[:5]
+    accounts = Account.objects.in_bulk(top)
+    debit, credit = totals(posted_lines(org).filter(
+        voucher__date__lte=as_of, account__type=T.ASSET
+    ))
+    return {
+        "start": months[0], "end": as_of, "months": rows,
+        "income": income, "expense": expense, "profit": income - expense, "assets": debit - credit,
+        "top_expenses": [
+            {"account": pk, "name": accounts[pk].name, "amount": spent[pk]} for pk in top
+        ],
+    }
 
 
 def children_by_parent(org):

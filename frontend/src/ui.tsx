@@ -5,6 +5,7 @@ import {
 import { ApiError, type FieldErrors } from './api'
 
 const PATHS = {
+  overview: 'M4 4h7v7H4z M13 4h7v4h-7z M13 11h7v9h-7z M4 14h7v6H4z',
   users: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-6 8-6s8 2 8 6',
   roles: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z M9 12l2 2 4-4',
   departments: 'M4 20V9h7v11 M11 20V4h9v16 M3 20h18 M15 8h1 M15 12h1 M7 13h1',

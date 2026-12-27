@@ -1,12 +1,44 @@
 # Ledger
 
-A general ledger web app: Django REST API and React client.
+A double-entry general ledger for small organizations, with a Django REST API, a React client
+and PostgreSQL. It covers the whole cycle: chart of accounts, vouchers, posting, financial
+statements and year-end closing.
 
-**Built so far:** sign-in, organizations, users, departments, roles with read / write /
-delete / post access per module, an audit log of every change, the chart of accounts,
-voucher types, fiscal periods, vouchers with posting and reversal, year-end
-closing, and reports on screen and as PDF: trial balance, general ledger, income statement,
-balance sheet and chart of accounts.
+![Overview: income, expenses, profit and the latest vouchers](docs/overview.png)
+
+## What it does
+
+- **Vouchers** are drafted, checked and posted. A posted voucher never changes, it can only be
+  reversed, and its number leaves no gaps.
+- **Reports** on screen and as PDF: trial balance, general ledger, income statement, balance
+  sheet and chart of accounts. Every figure leads to the entries behind it.
+- **Year-end closing** moves the result into equity and locks the year. It can be undone, visibly.
+- **Roles** give read, write, delete and post access for each part of the system.
+- **An audit log** records who changed what, with the values before and after.
+- **Every screen fits without scrolling** and works fully by mouse or by keyboard.
+
+| | |
+|---|---|
+| ![A voucher being entered](docs/voucher.png) | ![Balance sheet](docs/balance-sheet.png) |
+| ![A role and its access](docs/roles.png) | |
+
+## Decisions worth a look
+
+- **Exact money.** Amounts are decimals in the database, text in the API and whole cents in the
+  browser. They never pass through a floating-point number, except to draw the bars of the chart.
+- **One change at a time.** Every write locks its organization, so checks such as "the last
+  admin" or "the next number" hold when people work at once. Tests post, reverse and close the
+  year from several threads at the same time.
+- **Closed by default.** An API view that doesn't name the module that guards it is refused.
+- **Separate organizations.** The data model holds several from the start, and every query is
+  limited to the user's own.
+
+| Part | Where |
+|---|---|
+| Users, roles, organizations, permissions | `backend/access` |
+| Accounts, vouchers, periods, reports, PDFs | `backend/ledger` |
+| Audit log | `backend/audit` |
+| Screens | `frontend/src/pages` |
 
 ## Run it locally
 
@@ -39,7 +71,8 @@ npm run dev
 ```
 
 Open http://localhost:5173 and sign in as `admin@example.com` with `ledger-demo-2026`.
-`accountant@`, `entry@` and `viewer@example.com` use the same password.
+`accountant@`, `entry@` and `viewer@example.com` use the same password. The demo is a small
+trading company with vouchers from last January until today.
 
 For a real organization, use this in place of `seed_demo` (it asks for the password):
 
@@ -108,9 +141,9 @@ its names; a view that sets none is refused.
 
 | Key | Action |
 |---|---|
-| Alt+1 to Alt+9 | Switch screen, in menu order |
+| Alt+1 to Alt+9, Alt+0 | Switch screen, in menu order |
 | Up / Down, Enter | Move through a list, open a row |
-| Right / Left | Open or close a group of accounts |
+| Right / Left | Open or close a group of accounts, move along the chart |
 | PgUp / PgDn | Previous or next page |
 | Ctrl+S or Ctrl+Enter | Save a form |
 | Esc | Close a form or a voucher |
@@ -119,9 +152,25 @@ its names; a view that sets none is refused.
 | Ctrl+S, Ctrl+Enter | In a voucher: save the draft, post |
 | Arrows, Space | Move in the access grid, tick a box |
 
-## Production settings
+## Put it on a server
 
-`manage.py` turns debug on for development. `config.wsgi` leaves it off and needs
-`DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`, HTTPS and, if the client is on
-another origin, `DJANGO_CSRF_TRUSTED_ORIGINS`. The sign-in limit counts per server process
-until a shared cache is configured.
+Needs a Linux server with Docker, ports 80 and 443 open, and a domain name that points to it.
+Caddy gets the HTTPS certificate and renews it. From the project folder on the server:
+
+```bash
+cp .env.production.example .env.production   # then fill it in
+alias ledger='docker compose -f docker-compose.prod.yml --env-file .env.production'
+ledger up -d --build --wait
+ledger exec app python manage.py create_organization "My Company" --currency USD --admin-email you@company.com --admin-name "Your Name"
+```
+
+For a public demo, use `ledger exec app python manage.py seed_demo --password ...` in place of
+the last line. Whoever has that password can change everything in the demo.
+
+- **Update:** get the new code and run `ledger up -d --build --wait`. It updates the database too.
+- **Back up:** `ledger exec -T db pg_dump -U ledger -Fc ledger > ledger.dump`
+- **Restore:** `ledger exec -T db pg_restore -U ledger -d ledger --clean --if-exists < ledger.dump`
+
+The `Dockerfile` makes one image that serves both the API and the client, so it also runs on
+hosts that take a container and handle HTTPS themselves. It needs `DATABASE_URL`,
+`DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `PROXIES=1`, and listens on `PORT` (8000).

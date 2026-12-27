@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.env
+**/.env.production
+**/db.sqlite3
+**/*.dump
+backend/tests
+docs

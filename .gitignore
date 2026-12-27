@@ -9,3 +9,4 @@ dist/
 staticfiles/
 .vscode/
 *.dump
+.env.production

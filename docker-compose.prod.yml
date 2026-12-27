@@ -1,0 +1,39 @@
+# A real server: the app, its database, and Caddy, which gets the HTTPS certificate by itself.
+# The name keeps it apart from the development database of docker-compose.yml.
+name: ledger-production
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set it in .env.production}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://ledger:${DB_PASSWORD}@db:5432/ledger
+      DJANGO_SECRET_KEY: ${SECRET_KEY:?Set it in .env.production}
+      DJANGO_ALLOWED_HOSTS: ${DOMAIN:?Set it in .env.production}
+      TIME_ZONE: ${TIME_ZONE:-UTC}
+      PROXIES: "1"
+    depends_on:
+      db: { condition: service_healthy }
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN} --to app:8000
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    volumes: ["caddy:/data"]
+    depends_on:
+      app: { condition: service_healthy }
+volumes:
+  db:
+  caddy:

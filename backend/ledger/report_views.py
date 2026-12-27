@@ -80,6 +80,13 @@ class TrialBalanceView(ReportView):
         return f"trial-balance-{given['as_of']}", pdf.trial_balance_pdf(member, data, now)
 
 
+class OverviewView(ReportView):
+    query = TrialBalanceQuery
+
+    def figures(self, org, given):
+        return reports.overview(org, given["as_of"])
+
+
 class IncomeStatementView(ReportView):
     query = DatesQuery
 

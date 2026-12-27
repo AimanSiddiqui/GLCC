@@ -7,6 +7,7 @@ import { Audit } from './pages/Audit'
 import { Departments, VoucherTypes } from './pages/CodeName'
 import { EditorButtons } from './pages/ListPage'
 import { Login } from './pages/Login'
+import { Overview } from './pages/Overview'
 import { Periods } from './pages/Periods'
 import { Reports } from './pages/Reports'
 import { Roles } from './pages/Roles'
@@ -16,8 +17,9 @@ import { Vouchers } from './pages/Vouchers'
 import { SESSION, SessionProvider, useSession, useSessionQuery } from './session'
 import { Dialog, Field, Form, Icon, useSubmit, useToast } from './ui'
 
-// Later phases add their screens here, each with the module that guards it.
+// Each screen names the module that guards it. Alt+1 to Alt+9 and Alt+0 follow this order.
 const SCREENS = [
+  { path: '/overview', label: 'Overview', icon: 'overview', module: 'reports', Screen: Overview },
   { path: '/vouchers', label: 'Vouchers', icon: 'vouchers', module: 'vouchers', Screen: Vouchers },
   { path: '/accounts', label: 'Accounts', icon: 'accounts', module: 'accounts', Screen: Accounts },
   { path: '/voucher-types', label: 'Voucher types', icon: 'types', module: 'voucher_types', Screen: VoucherTypes },
@@ -64,7 +66,7 @@ function Shell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const screen = e.altKey && !e.ctrlKey && /^[1-9]$/.test(e.key) && screens[Number(e.key) - 1]
+      const screen = e.altKey && !e.ctrlKey && /^[0-9]$/.test(e.key) && screens[(Number(e.key) + 9) % 10]
       if (!screen || document.querySelector('dialog[open]')) return
       e.preventDefault()
       navigate(screen.path)

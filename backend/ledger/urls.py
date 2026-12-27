@@ -2,7 +2,8 @@ from django.urls import path
 from rest_framework.routers import SimpleRouter
 
 from .report_views import (
-    BalanceSheetView, ChartView, GeneralLedgerView, IncomeStatementView, TrialBalanceView,
+    BalanceSheetView, ChartView, GeneralLedgerView, IncomeStatementView, OverviewView,
+    TrialBalanceView,
 )
 from .views import AccountViewSet, PeriodViewSet, VoucherTypeViewSet, VoucherViewSet
 
@@ -18,6 +19,7 @@ REPORTS = {
 }
 urlpatterns = [
     *router.urls,
+    path("reports/overview/", OverviewView.as_view()),
     *(path(f"reports/{name}/", view.as_view()) for name, view in REPORTS.items()),
     *(path(f"reports/{name}/pdf/", view.as_view(pdf=True)) for name, view in REPORTS.items()),
 ]

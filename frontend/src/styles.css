@@ -172,7 +172,52 @@ th.end, td.end { text-align: right; font-variant-numeric: tabular-nums; }
 .reports footer b { color: var(--ink); font-size: 19px; font-variant-numeric: tabular-nums; margin-left: 4px; }
 .turn { display: flex; align-items: center; gap: 6px; }
 
+.overview > header { align-items: baseline; }
+.overview > header h1 { margin-right: 4px; }
+.overview h2 { font-size: 16px; margin: 0; }
+.overview .sheet { flex: none; padding: 14px 20px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 0; }
+.tiles dt { font-size: 14px; color: var(--soft); }
+.tiles dd { margin: 0; font-size: 23px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.charts { flex: 1; min-height: 240px; display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.charts .sheet { gap: 10px; }
+.legend { display: flex; align-items: center; gap: 16px; font-size: 14px; color: var(--soft); }
+.legend h2 { margin-right: auto; color: var(--ink); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.income.bar, .income.swatch, .income.key { background: var(--blue); }
+.expense.bar, .expense.swatch, .expense.key { background: #eb6834; }
+.plot { flex: 1; position: relative; margin: 10px 0 24px 44px; }
+.tick { position: absolute; left: 0; right: 0; border-top: 1px solid #e9edf3; }
+.tick b { position: absolute; right: 100%; top: -10px; margin-right: 8px; font-size: 13px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+.months { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); }
+.months a { position: relative; border-radius: 8px; }
+.months a:hover, .months a:focus-visible { background: rgb(31 94 255 / .07); z-index: 2; }
+.months .bar { position: absolute; width: min(14px, 34%); border-radius: 4px 4px 0 0; }
+.months .bar.below { border-radius: 0 0 4px 4px; }
+.months .bar.income { right: calc(50% + 1px); }
+.months .bar.expense { left: calc(50% + 1px); }
+.months .name { position: absolute; top: 100%; left: 0; right: 0; padding-top: 4px; text-align: center; font-size: 13px; color: var(--soft); }
+.tip {
+  display: none; position: absolute; width: max-content; top: 0; left: 50%; transform: translateX(-50%); padding: 10px 14px;
+  background: #fff; border-radius: 12px; box-shadow: 0 8px 28px rgb(23 27 33 / .2); white-space: nowrap;
+  font-size: 14px; color: var(--soft); pointer-events: none;
+}
+.tip b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.first .tip { left: 0; transform: none; }
+.last .tip { left: auto; right: 0; transform: none; }
+.months a:hover .tip, .months a:focus-visible .tip { display: grid; gap: 2px; }
+.months:hover a:focus-visible:not(:hover) .tip { display: none; }
+.key { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+.ranks { list-style: none; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+.ranks a { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 3px 8px; margin: 0 -8px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 15px; }
+.ranks a:hover { background: #f5f8ff; }
+.ranks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranks b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ranks .bar { grid-column: 1 / -1; height: 6px; border-radius: 0 4px 4px 0; }
+.latest .table { padding: 4px 0 0; margin: 0 -10px -6px; }
+
 @media (max-width: 760px) {
+  .tiles, .charts { grid-template-columns: minmax(0, 1fr); }
   .shell { grid-template-columns: minmax(0, 1fr); }
   .page { min-height: 0; padding: 16px; }
   .page > header { flex-wrap: wrap; }

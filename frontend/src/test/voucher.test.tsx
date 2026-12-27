@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import type { Action, Voucher } from '../api'
 import { App } from '../App'
+import { ticks } from '../chart'
 import { createClient } from '../client'
 import { formatAmount, parseAmount, toServer } from '../money'
 import { changes } from '../pages/Audit'
@@ -301,4 +302,44 @@ test('a refused PDF is explained', async () => {
 
 test('balances say which side they are on', () => {
   expect(['100.00', '-1234.50', '0.00'].map(balance)).toEqual(['100.00 Dr', '1,234.50 Cr', '0.00'])
+})
+
+test('axis values are round and always include zero', () => {
+  expect(ticks(0, 53000)).toEqual([0, 20000, 40000, 60000])
+  expect(ticks(-120, 500)).toEqual([-200, 0, 200, 400, 600])
+  expect(ticks(700, 900)).toEqual([0, 250, 500, 750, 1000])
+  expect(ticks(0, 0)).toEqual([0])
+  expect(ticks(0, 0.03).at(-1)).toBeGreaterThanOrEqual(0.03)
+})
+
+const OVERVIEW = {
+  start: '2025-04-01', income: '1200.00', expense: '1500.50', profit: '-300.50', assets: '9000.00',
+  months: Array.from({ length: 12 }, (_, i) => ({
+    month: `${i < 9 ? 2025 : 2026}-${String(((i + 3) % 12) + 1).padStart(2, '0')}-01`, income: '100.00', expense: '125.00',
+  })),
+  top_expenses: [{ account: 2, name: 'Rent', amount: '1500.50' }],
+}
+
+test('the overview leads to the reports behind it', async () => {
+  const user = start('/', [], { ...REPORT, 'GET reports/overview/': [200, OVERVIEW],
+    'GET reports/income-statement/': [200, { profit: '-25.00', sections: [] }] })
+  expect(await screen.findByText('Net loss')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Rent 1,500.50' })).toHaveAttribute(
+    'href', expect.stringContaining('view=ledger&account=2&start=2025-04-01'))
+  const months = screen.getAllByRole('link', { name: /: income 100.00, expenses 125.00/ })
+  expect(months).toHaveLength(12)
+  months[11]!.focus()
+  await user.keyboard('{ArrowLeft}')
+  expect(months[10]).toHaveFocus()
+  await user.keyboard('{Enter}')
+  expect(await screen.findByLabelText('From')).toHaveValue('2026-02-01')
+  expect(screen.getByLabelText('To')).toHaveValue('2026-02-28')
+})
+
+test('Alt+0 opens the tenth screen', async () => {
+  const all = { reports: ['read'], vouchers: ['read'], accounts: ['read'], voucher_types: ['read'], periods: ['read'], audit: ['read'], users: ['read'] }
+  const user = start('/vouchers', [], { 'GET auth/session/': [200, { ...REPORT['GET auth/session/'][1] as object, permissions: all }] })
+  await screen.findByRole('heading', { name: 'Vouchers' })
+  await user.keyboard('{Alt>}0{/Alt}')
+  expect(await screen.findByRole('heading', { name: 'Departments' })).toBeVisible()
 })

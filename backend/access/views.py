@@ -1,5 +1,5 @@
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Count, Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
@@ -89,6 +89,18 @@ class OwnPasswordView(APIView):
             record(request.membership, "changed own password", request.user)
         update_session_auth_hash(request, request.user)
         return Response(status=204)
+
+
+class HealthView(APIView):
+    """For whatever watches the server: answers only while the database does."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        return Response({"ok": True})
 
 
 class CatalogueView(APIView):

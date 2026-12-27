@@ -162,6 +162,15 @@ export type LedgerReport = {
     debit: string; credit: string; balance: string
   }[]
 }
+export type OverviewReport = {
+  start: string
+  months: { month: string; income: string; expense: string }[]
+  income: string
+  expense: string
+  profit: string
+  assets: string
+  top_expenses: { account: number; name: string; amount: string }[]
+}
 export type Section = {
   type: AccountType
   total: string
