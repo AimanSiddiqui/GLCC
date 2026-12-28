@@ -1,0 +1,78 @@
+.page { min-height: 100vh; padding: 24px 28px 24px 12px; display: flex; flex-direction: column; gap: 18px; }
+.page > header { display: flex; align-items: center; gap: 12px; }
+.page > header h1 { margin-right: auto; }
+.page > header input { width: 260px; background: #fff; }
+.sheet {
+  background: #fff; border-radius: 20px;
+  box-shadow: 0 1px 2px rgb(23 27 33 / .04), 0 12px 32px rgb(23 27 33 / .06);
+}
+.page .sheet { flex: 1; display: flex; flex-direction: column; }
+.table { overflow-x: auto; padding: 4px 12px 0; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.table table { table-layout: fixed; min-width: 620px; }
+th { font-weight: 500; font-size: 14px; text-align: left; color: var(--soft); height: 44px; padding: 0 14px; }
+.table td {
+  height: 54px; padding: 0 14px; border-top: 1px solid #f0f2f5;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.table tbody tr { cursor: pointer; }
+.table tbody tr:hover td, .table tbody tr:focus-within td { background: #f5f8ff; }
+.table td:first-child { padding: 0 4px; }
+.row { width: 100%; background: transparent; justify-content: start; padding: 0 10px; }
+.row:hover { background: transparent; }
+.first { display: flex; align-items: center; }
+.first .row { flex: 1; overflow: hidden; }
+.first .row > span { overflow: hidden; text-overflow: ellipsis; }
+.code { color: var(--soft); font-variant-numeric: tabular-nums; margin-right: 12px; }
+.pill { padding: 3px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; background: #e4e8ee; color: #424a55; }
+.pill.on { background: var(--tint); color: var(--deep); }
+.empty { padding: 28px; text-align: center; }
+div.empty { display: grid; gap: 14px; justify-items: center; }
+.sheet > footer { margin-top: auto; padding: 10px 26px; display: flex; align-items: center; gap: 10px; color: var(--soft); }
+.sheet > footer span:first-child { margin-right: auto; }
+.sheet > footer button { padding: 0; width: 44px; background: transparent; }
+.sheet > footer button:not(:disabled):hover { background: var(--grey); }
+
+dialog {
+  border: 0; border-radius: 20px; padding: 26px; width: 520px; max-width: calc(100vw - 32px);
+  color: inherit; box-shadow: 0 16px 60px rgb(23 27 33 / .25);
+}
+dialog::backdrop { background: rgb(23 27 33 / .35); }
+form { display: grid; gap: 14px; }
+.field { display: grid; gap: 4px; align-content: start; }
+.field label { font-size: 14px; color: var(--soft); }
+.field .error { font-size: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.buttons { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.buttons .end { margin-left: auto; }
+.buttons span { margin-right: auto; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 12px 20px;
+  border-radius: 14px; background: var(--ink); color: #fff; font-weight: 500;
+}
+th.end, td.end { text-align: right; font-variant-numeric: tabular-nums; }
+.page > header select { width: 130px; background: #fff; }
+.details { display: flex; flex-wrap: wrap; gap: 12px; }
+.details label { display: grid; gap: 4px; font-size: 14px; color: var(--soft); flex: 1 1 150px; }
+.details .wide { flex: 3 1 260px; }
+.details input, .details select { background: #fff; font-size: 16px; color: var(--ink); }
+.pager { margin-left: auto; color: var(--soft); }
+.pager button { width: 44px; padding: 0; background: transparent; }
+.pill.out { background: #fff0e0; color: #8a4200; }
+
+.table .still { cursor: default; }
+.table .still td:first-child { padding: 0 14px; }
+.dense td { height: 38px; }
+.dense .row { min-height: 36px; font-weight: 400; }
+.strong td { font-weight: 600; }
+[role=tablist] { display: flex; background: var(--grey); border-radius: 12px; margin-right: auto; }
+[role=tab] { background: transparent; font-weight: 500; }
+[role=tab][aria-selected=true] { background: #fff; font-weight: 600; box-shadow: 0 1px 4px rgb(23 27 33 / .14); }
+
+@media (max-width: 760px) {
+  .page { min-height: 0; padding: 16px; }
+  .page > header { flex-wrap: wrap; }
+  .page > header h1, .page > header input { width: 100%; }
+}

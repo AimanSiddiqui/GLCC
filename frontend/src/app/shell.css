@@ -1,0 +1,17 @@
+.shell { min-height: 100vh; display: grid; grid-template-columns: 228px minmax(0, 1fr); }
+nav { padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
+nav > strong { font-size: 20px; padding: 6px 14px 20px; }
+nav a {
+  min-height: 44px; padding: 0 14px; border-radius: 12px; display: flex; align-items: center;
+  gap: 12px; color: #424a55; text-decoration: none;
+}
+nav a:hover { background: var(--grey); }
+nav a.active { background: var(--tint); color: var(--deep); font-weight: 600; }
+.account { margin-top: auto; padding: 0 14px; display: grid; justify-items: start; }
+.account span { color: var(--soft); font-size: 14px; margin-bottom: 6px; }
+.account button { background: transparent; padding: 0; min-height: 36px; font-weight: 500; color: #424a55; }
+.account button:hover { color: var(--deep); text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+}

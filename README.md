@@ -43,12 +43,34 @@ statements and year-end closing.
 | Accounts, vouchers, periods, reports, PDFs | `backend/ledger` |
 | Audit log | `backend/audit` |
 | What they share: base view, errors of the rules, helpers | `backend/common` |
-| Screens | `frontend/src/pages` |
+| Screens | `frontend/src/features` |
 
 Within a module, `views.py` handles requests, `serializers.py` checks the form of the input, and
 the rules are in the services: `access/services.py`, and `services.py` (vouchers), `records.py`
 (accounts, types, periods) and `closing.py` in `ledger`. `common` never imports `access` or
 `ledger`, and `access` never imports `ledger`.
+
+The client has the same kind of order, and `frontend/src/test/structure.test.ts` enforces it:
+
+| Layer | Holds | May use |
+|---|---|---|
+| `app` | The menu, the routes, how data is kept fresh | everything |
+| `features` | One folder for each part of the product | `shared`, and the `index` of another feature |
+| `shared` | Requests, session, lists, forms, dialogs | nothing above it |
+
+Every piece of state has one home:
+
+- **Data from the server** is in TanStack Query. A feature describes its records once with
+  `resource()`, which holds the requests and the cache keys. After any change, `app/client.ts`
+  refreshes what is on screen, so no screen has to remember to.
+- **What someone is looking at** (search, page, filter, report) is in the address, so Back, a
+  reload and a link all work.
+- **What someone is typing** stays in its form. The voucher has the most rules, so its state is
+  plain functions in `features/vouchers/draft.ts`, tested without a browser.
+
+To add a screen, make a folder in `features` that exports a `Screen`, and add it to
+`app/screens.ts`. To add a report, write one file in `features/reports/views` and add it to the
+list in `ReportsPage.tsx`.
 
 ## Run it locally
 

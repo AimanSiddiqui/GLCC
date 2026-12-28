@@ -1,0 +1,8 @@
+.reports .details { align-items: end; }
+.reports > header h1 { margin-right: 12px; }
+.reports .details label { flex: 0 1 165px; }
+.labelled { display: grid; gap: 4px; flex: 0 1 320px; font-size: 14px; color: var(--soft); }
+.labelled .picker { font-size: 16px; color: var(--ink); }
+.reports .sheet > footer { gap: 26px; }
+.reports footer b { color: var(--ink); font-size: 19px; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.turn { display: flex; align-items: center; gap: 6px; }

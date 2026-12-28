@@ -1,0 +1,19 @@
+.voucher > header h1 { margin-right: 0; }
+.voucher .back { width: 44px; padding: 0; background: transparent; margin: 0 -4px 0 -8px; }
+.voucher .back:hover { background: var(--grey); }
+.actions { margin-left: auto; display: flex; gap: 8px; }
+.lines { padding: 0 12px; }
+.lines table { table-layout: fixed; }
+.lines td { height: 50px; padding: 0 2px; border-top: 1px solid #f0f2f5; }
+.lines tr:hover td { background: #fafbfd; }
+.lines input { background: transparent; padding: 0 12px; }
+.lines input:focus { background: #eef3ff; outline: 2px solid var(--blue); outline-offset: -2px; }
+.lines th:nth-child(3), .lines th:nth-child(4) { text-align: right; }
+.lines .amount { text-align: right; font-variant-numeric: tabular-nums; }
+.remove { width: 44px; padding: 0; background: transparent; color: #6b7480; }
+.remove:hover { background: #fdecea; color: var(--red); }
+.under { display: flex; align-items: center; padding: 2px 14px; min-height: 48px; }
+.add { background: transparent; color: var(--blue); padding: 0 12px; }
+.add:hover { background: #eef3ff; }
+.voucher .sheet > footer { gap: 26px; min-height: 58px; }
+.voucher footer b { color: var(--ink); font-size: 19px; font-variant-numeric: tabular-nums; margin-left: 4px; }

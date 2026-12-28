@@ -1,0 +1,4 @@
+.matrix th, .matrix td { height: 38px; padding: 0; text-align: center; }
+.matrix th:first-child { text-align: left; }
+.matrix tbody th { font-size: 16px; color: var(--ink); }
+.matrix label { height: 38px; display: grid; place-items: center; cursor: pointer; }

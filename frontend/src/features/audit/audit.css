@@ -1,0 +1,3 @@
+.changes { margin: 14px 0; }
+.changes th, .changes td { padding: 6px 10px 6px 0; height: auto; vertical-align: top; overflow-wrap: anywhere; text-align: left; }
+.changes tbody th::first-letter { text-transform: uppercase; }
