@@ -1,4 +1,5 @@
 import os
+from importlib.util import find_spec
 from pathlib import Path
 
 import dj_database_url
@@ -29,11 +30,17 @@ PROXIES = int(os.environ.get("PROXIES", "0"))
 # The built client. Where it is set, Django serves the pages as well as the API.
 CLIENT_DIR = os.environ.get("CLIENT_DIR", "")
 
+# In development only, and only where requirements-dev.txt is installed.
+API_DOCS = DEBUG and find_spec("drf_spectacular_sidecar") is not None
+
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "rest_framework",
+    "drf_spectacular",
+    # The pages at /api/docs/ are for development and need files of their own.
+    *(["django.contrib.staticfiles", "drf_spectacular_sidecar"] if API_DOCS else []),
     "access",
     "audit",
     "ledger",
@@ -97,8 +104,43 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["access.permissions.ModulePermission"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    "DEFAULT_PAGINATION_CLASS": "access.pagination.Pages",
+    "DEFAULT_PAGINATION_CLASS": "common.pagination.Pages",
+    "EXCEPTION_HANDLER": "common.api.handle_error",
     "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
     "NUM_PROXIES": PROXIES,
+    "DEFAULT_SCHEMA_CLASS": "config.schema.Schema",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
+}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Ledger API",
+    "VERSION": "1.0.0",
+    "DESCRIPTION": (
+        "Sign in with `POST /api/auth/login/`. The session cookie does the rest, and every change "
+        "needs the `csrftoken` cookie sent back as the `X-CSRFToken` header.\n\n"
+        "Amounts are text, such as `\"1500.00\"`, because JSON numbers are not exact. A refusal "
+        "answers with `detail`, or with a list of messages for each field."
+    ),
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+}
+if API_DOCS:
+    STATIC_URL = "static/"
+    TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
+
+# To the console, where Docker and most hosts collect it. Without this, Django keeps the
+# errors of a real server to itself.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"details": {"()": "config.logs.RequestDetails"}},
+    "formatters": {"line": {"format": "{asctime} {levelname} {name}: {message}{who}", "style": "{"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "filters": ["details"], "formatter": "line"},
+    },
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {"django": {
+        "handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO"), "propagate": False,
+    }},
 }

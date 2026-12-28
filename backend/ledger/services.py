@@ -1,13 +1,19 @@
-"""The rules of posting. Callers hold the organization lock, so numbers never repeat."""
+"""The rules of vouchers. Callers hold the organization lock, so numbers never repeat.
+
+The database guards the outcome too: see migration 0004. That is why every voucher is written
+as a draft with its lines first, and only then marked as posted.
+"""
 
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+
+from common.errors import Conflict, RuleError
+from common.rules import store
 
 from .models import FiscalPeriod, Voucher, VoucherLine, VoucherType
 
 
 def refuse(message):
-    raise ValidationError({"detail": message})
+    raise RuleError(message)
 
 
 def long_date(value):
@@ -52,13 +58,54 @@ def check_lines(lines):
         refuse(f"Debits and credits differ by {abs(debit - credit):,.2f}.")
 
 
-def give_number(voucher, user):
+def check_draft(voucher):
+    if voucher.status != Voucher.Status.DRAFT:
+        refuse("Posted vouchers can only be reversed.")
+
+
+def check_version(voucher, version):
+    if version != voucher.version:
+        raise Conflict("Someone else changed this voucher. Reopen it to see the latest version.")
+
+
+def write_lines(voucher, lines):
+    """`lines` are dicts of the fields of a line, in order."""
+    voucher.lines.all().delete()
+    VoucherLine.objects.bulk_create(
+        VoucherLine(voucher=voucher, position=i, **line) for i, line in enumerate(lines, 1)
+    )
+    voucher._prefetched_objects_cache = {}
+
+
+def create_draft(org, user, lines, **details):
+    voucher = Voucher.objects.create(organization=org, created_by=user, **details)
+    write_lines(voucher, lines)
+    return voucher
+
+
+def change_draft(voucher, version, lines=None, **details):
+    """`version` is the one the user saw."""
+    check_draft(voucher)
+    check_version(voucher, version)
+    store(voucher, {**details, "version": voucher.version + 1})
+    if lines is not None:
+        write_lines(voucher, lines)
+    return voucher
+
+
+def delete_draft(voucher):
+    check_draft(voucher)
+    voucher.delete()
+
+
+def mark_posted(voucher, user):
     kind = VoucherType.objects.get(pk=voucher.type_id)
     voucher.number = f"{kind.code}-{kind.next_number:04d}"
     kind.next_number += 1
     kind.save(update_fields=["next_number"])
     voucher.status = Voucher.Status.POSTED
     voucher.posted_by, voucher.posted_at = user, timezone.now()
+    voucher.save()
 
 
 def post_voucher(voucher, user):
@@ -66,9 +113,8 @@ def post_voucher(voucher, user):
         refuse("This voucher is already posted.")
     check_period(voucher.organization, voucher.date)
     check_lines(list(voucher.lines.select_related("account")))
-    give_number(voucher, user)
     voucher.version += 1
-    voucher.save()
+    mark_posted(voucher, user)
 
 
 def reverse_voucher(original, date, user):
@@ -87,19 +133,13 @@ def reverse_voucher(original, date, user):
 
 
 def write_reversal(original, date, user):
-    voucher = Voucher(
-        organization=original.organization, type=original.type, date=date,
-        reference=original.reference, note=f"Reversal of {original.number}",
-        reverses=original, created_by=user, is_closing=original.is_closing,
-    )
-    give_number(voucher, user)
-    voucher.save()
     # The accounts are not checked again: one switched off since must stay correctable.
-    VoucherLine.objects.bulk_create(
-        VoucherLine(
-            voucher=voucher, position=x.position, account=x.account,
-            description=x.description, debit=x.credit, credit=x.debit,
-        )
-        for x in original.lines.all()
+    voucher = create_draft(
+        original.organization, user,
+        [{"account": x.account, "description": x.description,
+          "debit": x.credit, "credit": x.debit} for x in original.lines.all()],
+        type=original.type, date=date, reference=original.reference,
+        note=f"Reversal of {original.number}", reverses=original, is_closing=original.is_closing,
     )
+    mark_posted(voucher, user)
     return voucher

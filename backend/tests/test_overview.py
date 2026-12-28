@@ -67,17 +67,16 @@ def test_seed_demo(db, monkeypatch):
     monkeypatch.setattr("django.utils.timezone.localdate", lambda: date(2026, 1, 1))
     with pytest.raises(CommandError, match="--password"):
         call_command("seed_demo")
-    call_command("seed_demo", password="another-long-one")
-    assert User.objects.get(email="viewer@example.com").check_password("another-long-one")
-    with pytest.raises(CommandError, match="already there"):
+    with monkeypatch.context() as patch:
+        patch.setattr("ledger.management.commands.seed_demo.fill_books", lambda *given: None)
         call_command("seed_demo", password="another-long-one")
+    assert User.objects.get(email="viewer@example.com").check_password("another-long-one")
     # An older demo without vouchers is filled in, with its users left alone.
-    Voucher.objects.exclude(reverses=None).delete()
-    Voucher.objects.all().delete()
-    FiscalPeriod.objects.all().delete()
     call_command("seed_demo", password="changed")
     assert Voucher.objects.count() > 100 and Organization.objects.count() == 1
     assert User.objects.get(email="viewer@example.com").check_password("another-long-one")
+    with pytest.raises(CommandError, match="already there"):
+        call_command("seed_demo", password="another-long-one")
 
 
 def test_health(client, db):

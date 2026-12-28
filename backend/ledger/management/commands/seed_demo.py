@@ -2,10 +2,10 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
 
 from access.models import Department, Membership, User
 from access.services import create_organization
+from common.errors import RuleError
 from ledger.demo import fill_books
 
 EMAIL, PASSWORD = "admin@example.com", "ledger-demo-2026"
@@ -34,7 +34,7 @@ class Command(BaseCommand):
             told = f"Sign in as {EMAIL} / {password}"
         try:
             fill_books(org, admin, timezone.localdate())
-        except (KeyError, ValidationError) as e:
+        except (KeyError, RuleError) as e:
             raise CommandError(f"The accounts or periods were changed too much for demo data: {e}")
         self.stdout.write(self.style.SUCCESS(told))
 

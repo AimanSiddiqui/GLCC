@@ -1,31 +1,33 @@
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import (
+    OpenApiParameter, extend_schema, extend_schema_view, inline_serializer,
+)
 from rest_framework import serializers
 from rest_framework.decorators import action
-from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from access.catalogue import POST
-from access.serializers import OrgField
-from access.views import OrgViewSet
-from audit.services import record
+from common.api import exact
+from common.serializers import OrgField
+from common.views import OrgViewSet
 
+from . import records, services
 from .closing import close_year, overview, undo_closing
 from .models import Account, FiscalPeriod, Voucher, VoucherType
-from .report_views import exact
 from .serializers import (
     AccountSerializer, PeriodSerializer, VoucherSerializer, VoucherTypeSerializer,
 )
-from .services import last_closing, long_date, post_voucher, reverse_voucher
 from .starter import add_chart, add_periods, add_voucher_types
-
-
-class Conflict(APIException):
-    status_code = 409
-    default_detail = "Someone else changed this voucher. Reopen it to see the latest version."
 
 
 class StarterMixin:
     """POST starter/ fills an empty list with the usual records."""
 
+    @extend_schema(
+        request=None,
+        responses={201: inline_serializer("Created", {"created": serializers.IntegerField()})},
+    )
     @action(detail=False, methods=["post"])
     def starter(self, request):
         return self.dispatch_write(self.fill, request)
@@ -33,9 +35,9 @@ class StarterMixin:
     def fill(self, request):
         if self.get_queryset().exists():
             raise ValidationError({"detail": "This only works while the list is empty."})
-        made = self.add_starter(request.membership.organization)
+        made = self.add_starter(self.org)
         for obj in made:
-            record(request.membership, "created", obj, after=self.snapshot(obj))
+            self.log("created", obj, after=self.snapshot(obj))
         return Response({"created": len(made)}, status=201)
 
 
@@ -48,16 +50,14 @@ class AccountViewSet(StarterMixin, OrgViewSet):
     pagination_class = None
     add_starter = staticmethod(add_chart)
 
-    def check_change(self, obj, data):
-        if data is None:
-            if obj.children.exists():
-                raise ValidationError(
-                    {"detail": "Move or delete the accounts in this group first."}
-                )
-            if obj.lines.exists():
-                raise ValidationError(
-                    {"detail": "This account has entries. Switch it off instead."}
-                )
+    def create_record(self, data):
+        return records.save_account(Account(organization=self.org), data)
+
+    def update_record(self, obj, data):
+        return records.save_account(obj, data)
+
+    def delete_record(self, obj):
+        records.delete_account(obj)
 
 
 class VoucherTypeViewSet(StarterMixin, OrgViewSet):
@@ -67,9 +67,14 @@ class VoucherTypeViewSet(StarterMixin, OrgViewSet):
     search = ("code", "name")
     add_starter = staticmethod(add_voucher_types)
 
-    def check_change(self, obj, data):
-        if data is None and obj.vouchers.exists():
-            raise ValidationError({"detail": "Vouchers use this type, so it can't be deleted."})
+    def create_record(self, data):
+        return records.save_voucher_type(VoucherType(organization=self.org), data)
+
+    def update_record(self, obj, data):
+        return records.save_voucher_type(obj, data)
+
+    def delete_record(self, obj):
+        records.delete_voucher_type(obj)
 
 
 class CloseYearForm(serializers.Serializer):
@@ -79,6 +84,11 @@ class CloseYearForm(serializers.Serializer):
     profit = serializers.DecimalField(max_digits=20, decimal_places=2)
 
 
+class PostedInfo(serializers.Serializer):
+    voucher = serializers.IntegerField()
+    number = serializers.CharField()
+
+
 class PeriodViewSet(StarterMixin, OrgViewSet):
     module = "periods"
     queryset = FiscalPeriod.objects.order_by("-start")
@@ -86,32 +96,45 @@ class PeriodViewSet(StarterMixin, OrgViewSet):
     search = ("name",)
     add_starter = staticmethod(add_periods)
 
-    def check_change(self, obj, data):
-        if data is None:
-            if obj.is_closed:
-                raise ValidationError({"detail": "Reopen the period first."})
-            if obj.posted_vouchers().exists():
-                raise ValidationError({"detail": "Vouchers are posted in this period."})
+    def create_record(self, data):
+        return records.save_period(FiscalPeriod(organization=self.org), data)
 
+    def update_record(self, obj, data):
+        return records.save_period(obj, data)
+
+    def delete_record(self, obj):
+        records.delete_period(obj)
+
+    @extend_schema(request=None)
     @action(detail=True, methods=["post"], required_action=POST)
     def close(self, request, pk=None):
         return self.dispatch_write(self.switch, request, True)
 
+    @extend_schema(request=None)
     @action(detail=True, methods=["post"], required_action=POST)
     def reopen(self, request, pk=None):
         return self.dispatch_write(self.switch, request, False)
 
+    @extend_schema(
+        parameters=[OpenApiParameter("end", OpenApiTypes.DATE)],
+        responses=OpenApiTypes.OBJECT,
+    )
     @action(detail=False, url_path="year-end", required_action=POST)
     def year_end(self, request):
         end = None
         if given := request.query_params.get("end"):
             end = serializers.DateField().run_validation(given)
-        return Response(exact(overview(request.membership.organization, end)))
+        return Response(exact(overview(self.org, end)))
 
+    @extend_schema(request=CloseYearForm, responses={201: PostedInfo})
     @action(detail=False, methods=["post"], url_path="close-year", required_action=POST)
     def close_year(self, request):
         return self.dispatch_write(self.do_close_year, request)
 
+    @extend_schema(
+        request=inline_serializer("UndoCloseYear", {"voucher": serializers.IntegerField()}),
+        responses={201: PostedInfo},
+    )
     @action(detail=False, methods=["post"], url_path="undo-close-year", required_action=POST)
     def undo_close_year(self, request):
         return self.dispatch_write(self.do_undo_close_year, request)
@@ -122,47 +145,36 @@ class PeriodViewSet(StarterMixin, OrgViewSet):
 
     def log_posted(self, voucher):
         after = VoucherSerializer(voucher, context=self.get_serializer_context()).data
-        record(self.request.membership, "posted", voucher,
-               after={k: v for k, v in after.items() if k != "id"})
+        self.log("posted", voucher, after={k: v for k, v in after.items() if k != "id"})
 
     def do_close_year(self, request):
         self.require_posting()
         form = CloseYearForm(data=request.data, context=self.get_serializer_context())
         form.is_valid(raise_exception=True)
-        given, org = form.validated_data, request.membership.organization
+        given, org = form.validated_data, self.org
         voucher, closed = close_year(org, kind=given.pop("type"), user=request.user, **given)
         self.log_posted(voucher)
         for period in closed:
-            record(request.membership, "closed", period)
+            self.log("closed", period)
         return Response({"voucher": voucher.pk, "number": voucher.number}, status=201)
 
     def do_undo_close_year(self, request):
         self.require_posting()
-        original, voucher = undo_closing(
-            request.membership.organization, request.data.get("voucher"), request.user
-        )
-        record(request.membership, "reversed", original)
+        original, voucher = undo_closing(self.org, request.data.get("voucher"), request.user)
+        self.log("reversed", original)
         self.log_posted(voucher)
         return Response({"voucher": voucher.pk, "number": voucher.number}, status=201)
 
     def switch(self, request, closed):
         period = self.get_object()
-        last = None if closed else last_closing(period.organization)
-        if last and period.start <= last.date:
-            raise ValidationError({"detail": (
-                f"The books are closed up to {long_date(last.date)}. Undo the year-end closing first."
-            )})
-        if closed and (drafts := period.draft_vouchers().count()):
-            raise ValidationError(
-                {"detail": f"Post or delete the drafts dated in this period first ({drafts})."}
-            )
-        if period.is_closed != closed:
-            period.is_closed = closed
-            period.save(update_fields=["is_closed"])
-            record(request.membership, "closed" if closed else "reopened", period)
+        if records.switch_period(period, closed):
+            self.log("closed" if closed else "reopened", period)
         return Response(self.get_serializer(period).data)
 
 
+@extend_schema_view(list=extend_schema(parameters=[
+    OpenApiParameter("status", enum=["draft", "posted", "reversed"]),
+]))
 class VoucherViewSet(OrgViewSet):
     """Create and update accept `post: true` to save and post in one step, or not at all."""
 
@@ -186,15 +198,15 @@ class VoucherViewSet(OrgViewSet):
             return rows.filter(status=status, reversed_by__isnull=True)
         return rows
 
-    def check_version(self, voucher, version):
-        if version != voucher.version:
-            raise Conflict()
+    def create_record(self, data):
+        data.pop("version", None)
+        return services.create_draft(self.org, self.request.user, **data)
 
-    def check_change(self, obj, data):
-        if obj and obj.status != Voucher.Status.DRAFT:
-            raise ValidationError({"detail": "Posted vouchers can only be reversed."})
-        if obj and data is not None:
-            self.check_version(obj, data.get("version"))
+    def update_record(self, obj, data):
+        return services.change_draft(obj, data.pop("version", None), **data)
+
+    def delete_record(self, obj):
+        services.delete_draft(obj)
 
     def wants_post(self):
         if self.request.data.get("post") is not True:
@@ -214,19 +226,24 @@ class VoucherViewSet(OrgViewSet):
             self.post_and_log(serializer.instance)
 
     def post_and_log(self, voucher):
-        post_voucher(voucher, self.request.user)
-        record(self.request.membership, "posted", voucher, after=self.snapshot(voucher))
+        services.post_voucher(voucher, self.request.user)
+        self.log("posted", voucher, after=self.snapshot(voucher))
 
+    @extend_schema(request=inline_serializer("PostDraft", {"version": serializers.IntegerField()}))
     @action(detail=True, methods=["post"], url_path="post", required_action=POST)
     def post_draft(self, request, pk=None):
         return self.dispatch_write(self.do_post, request)
 
     def do_post(self, request):
         voucher = self.get_object()
-        self.check_version(voucher, request.data.get("version"))
+        services.check_version(voucher, request.data.get("version"))
         self.post_and_log(voucher)
         return Response(self.get_serializer(voucher).data)
 
+    @extend_schema(
+        request=inline_serializer("Reverse", {"date": serializers.DateField()}),
+        responses={201: VoucherSerializer},
+    )
     @action(detail=True, methods=["post"], required_action=POST)
     def reverse(self, request, pk=None):
         return self.dispatch_write(self.do_reverse, request)
@@ -238,7 +255,7 @@ class VoucherViewSet(OrgViewSet):
             wanted = date.run_validation(request.data.get("date"))
         except ValidationError as e:
             raise ValidationError({"date": e.detail})
-        voucher = reverse_voucher(original, wanted, request.user)
-        record(request.membership, "reversed", original)
-        record(request.membership, "posted", voucher, after=self.snapshot(voucher))
+        voucher = services.reverse_voucher(original, wanted, request.user)
+        self.log("reversed", original)
+        self.log("posted", voucher, after=self.snapshot(voucher))
         return Response(self.get_serializer(voucher).data, status=201)

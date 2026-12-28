@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from django.db import connection, connections
+from django.db import connections
 
 from access.models import Role
 from audit.models import AuditLog
@@ -218,7 +218,6 @@ def test_statement_pdfs(year, admin):
     assert "Net loss" in page and "-120.00" in page
 
 
-@pytest.mark.skipif(connection.vendor == "sqlite", reason="SQLite has no row locks")
 @pytest.mark.django_db(transaction=True)
 def test_a_year_closes_only_once(year, admin, as_user, org):
     clients = [as_user(org.memberships.first().user) for _ in range(6)]

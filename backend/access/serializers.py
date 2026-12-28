@@ -1,16 +1,10 @@
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError as DjangoValidationError
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from common.serializers import OrgField
+
 from .catalogue import ALL_PERMISSIONS, READ
-from .models import Department, Membership, Role, User
-
-
-def check_password_rules(password, user):
-    try:
-        validate_password(password, user)
-    except DjangoValidationError as e:
-        raise serializers.ValidationError({"password": e.messages})
+from .models import Department, Membership, Role
 
 
 def permission_map(pairs):
@@ -20,44 +14,18 @@ def permission_map(pairs):
     return out
 
 
-class OrgField(serializers.PrimaryKeyRelatedField):
-    """A link that only accepts records of the user's own organization."""
-
-    def get_queryset(self):
-        org = self.context["request"].membership.organization
-        return super().get_queryset().filter(organization=org)
-
-
-class OrgSerializer(serializers.ModelSerializer):
-    @property
-    def org(self):
-        return self.context["request"].membership.organization
-
-    def check_unique(self, field, value, message):
-        same = self.Meta.model.objects.filter(
-            organization=self.org, **{f"{field}__iexact": value}
-        )
-        if self.instance:
-            same = same.exclude(pk=self.instance.pk)
-        if same.exists():
-            raise serializers.ValidationError(message)
-        return value
-
-
-class DepartmentSerializer(OrgSerializer):
+class DepartmentSerializer(serializers.ModelSerializer):
     member_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Department
         fields = ["id", "code", "name", "member_count"]
 
-    def validate_code(self, value):
-        return self.check_unique("code", value, "Another department already uses this code.")
 
-    def create(self, data):
-        return Department.objects.create(organization=self.org, **data)
-
-
+@extend_schema_field({
+    "type": "object", "example": {"vouchers": ["read", "write"]},
+    "additionalProperties": {"type": "array", "items": {"type": "string"}},
+})
 class PermissionsField(serializers.Field):
     def to_representation(self, manager):
         return permission_map((p.module, p.action) for p in manager.all())
@@ -75,7 +43,7 @@ class PermissionsField(serializers.Field):
         return wanted
 
 
-class RoleSerializer(OrgSerializer):
+class RoleSerializer(serializers.ModelSerializer):
     permissions = PermissionsField()
     member_count = serializers.IntegerField(read_only=True)
 
@@ -83,22 +51,6 @@ class RoleSerializer(OrgSerializer):
         model = Role
         fields = ["id", "name", "is_system", "permissions", "member_count"]
         read_only_fields = ["is_system"]
-
-    def validate_name(self, value):
-        return self.check_unique("name", value, "Another role already uses this name.")
-
-    def create(self, data):
-        wanted = data.pop("permissions")
-        role = Role.objects.create(organization=self.org, **data)
-        role.set_permissions(wanted)
-        return role
-
-    def update(self, role, data):
-        wanted = data.pop("permissions", None)
-        role = super().update(role, data)
-        if wanted is not None:
-            role.set_permissions(wanted)
-        return role
 
 
 class MemberSerializer(serializers.ModelSerializer):
@@ -120,46 +72,20 @@ class MemberSerializer(serializers.ModelSerializer):
             "department", "department_name", "is_active", "is_self",
         ]
 
-    def get_is_self(self, member):
+    def get_is_self(self, member) -> bool:
         return member.user_id == self.context["request"].user.pk
 
     def validate_email(self, value):
         value = value.lower()
-        if self.instance:
-            if value != self.instance.user.email:
-                raise serializers.ValidationError("The email can't be changed.")
-        elif User.objects.filter(email=value, memberships__isnull=False).exists():
-            raise serializers.ValidationError("This email already has an account.")
+        if self.instance and value != self.instance.user.email:
+            raise serializers.ValidationError("The email can't be changed.")
         return value
 
     def validate(self, data):
-        if self.instance:
-            if "password" in data:
-                raise serializers.ValidationError(
-                    {"password": "Use the reset password action instead."}
-                )
-        else:
-            if not data.get("password"):
-                raise serializers.ValidationError({"password": "Enter a password."})
-            check_password_rules(data["password"], User(**data["user"]))
+        if self.instance and "password" in data:
+            raise serializers.ValidationError(
+                {"password": "Use the reset password action instead."}
+            )
+        if not self.instance and not data.get("password"):
+            raise serializers.ValidationError({"password": "Enter a password."})
         return data
-
-    def create(self, data):
-        details, password = data.pop("user"), data.pop("password")
-        # Someone removed earlier keeps their user record for history, so reuse it.
-        user = User.objects.filter(email=details["email"]).first()
-        if user:
-            user.name, user.is_active = details["name"], True
-            user.set_password(password)
-            user.save()
-        else:
-            user = User.objects.create_user(password=password, **details)
-        org = self.context["request"].membership.organization
-        return Membership.objects.create(user=user, organization=org, **data)
-
-    def update(self, member, data):
-        details = data.pop("user", {})
-        if details.get("name", member.user.name) != member.user.name:
-            member.user.name = details["name"]
-            member.user.save(update_fields=["name"])
-        return super().update(member, data)

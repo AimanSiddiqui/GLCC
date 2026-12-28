@@ -9,9 +9,9 @@ from decimal import Decimal
 from random import Random
 
 from .closing import close_year
-from .models import FiscalPeriod, Voucher, VoucherLine, VoucherType
+from .models import FiscalPeriod, VoucherType
 from .reports import ZERO, balances, posted_lines
-from .services import post_voucher, reverse_voucher
+from .services import create_draft, post_voucher, reverse_voucher
 from .starter import add_chart, add_periods, add_voucher_types
 
 # Share of an average month. Business picks up before the summer and the year's end.
@@ -77,15 +77,10 @@ def fill_books(org, user, today):
     accounts = {a.code: a for a in org.accounts.all()}
 
     def draft(day, kind, note, lines):
-        voucher = Voucher.objects.create(
-            organization=org, type=VoucherType.objects.get(organization=org, code=kind),
-            date=day, note=note, created_by=user,
+        return create_draft(
+            org, user, [{"account": accounts[code], "debit": d, "credit": c} for code, d, c in lines],
+            type=VoucherType.objects.get(organization=org, code=kind), date=day, note=note,
         )
-        VoucherLine.objects.bulk_create(
-            VoucherLine(voucher=voucher, position=i, account=accounts[code], debit=d, credit=c)
-            for i, (code, d, c) in enumerate(lines, 1)
-        )
-        return voucher
 
     def post(*entry):
         voucher = draft(*entry)

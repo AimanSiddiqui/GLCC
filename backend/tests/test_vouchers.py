@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from django.db import connection, connections
+from django.db import connections
 
 from access.models import Role
 from audit.models import AuditLog
@@ -244,8 +244,6 @@ def in_parallel(work, items):
 
 @pytest.mark.django_db(transaction=True)
 def test_saving_at_the_same_time(org, as_user):
-    if connection.vendor != "postgresql":
-        pytest.skip("SQLite can't run writers side by side. Set DATABASE_URL to PostgreSQL.")
     books, user = Books(org), org.memberships.get().user
     clients = [as_user(user) for _ in range(12)]
     made = in_parallel(lambda c: c.post(URL, books.body(post=True)), clients)

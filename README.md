@@ -30,6 +30,10 @@ statements and year-end closing.
   admin" or "the next number" hold when people work at once. Tests post, reverse and close the
   year from several threads at the same time.
 - **Closed by default.** An API view that doesn't name the module that guards it is refused.
+- **Rules outside the web layer.** Views only read the request and shape the answer. The rules sit
+  in services that know nothing about HTTP, so a command or an import can't get around them.
+- **The database has the last word.** PostgreSQL itself refuses to post a voucher that doesn't
+  balance, to change a posted one, or to touch the audit log, whatever program tries.
 - **Separate organizations.** The data model holds several from the start, and every query is
   limited to the user's own.
 
@@ -38,7 +42,13 @@ statements and year-end closing.
 | Users, roles, organizations, permissions | `backend/access` |
 | Accounts, vouchers, periods, reports, PDFs | `backend/ledger` |
 | Audit log | `backend/audit` |
+| What they share: base view, errors of the rules, helpers | `backend/common` |
 | Screens | `frontend/src/pages` |
+
+Within a module, `views.py` handles requests, `serializers.py` checks the form of the input, and
+the rules are in the services: `access/services.py`, and `services.py` (vouchers), `records.py`
+(accounts, types, periods) and `closing.py` in `ledger`. `common` never imports `access` or
+`ledger`, and `access` never imports `ledger`.
 
 ## Run it locally
 
@@ -98,6 +108,18 @@ The backend tests use their own database on the same PostgreSQL server, never yo
 ```powershell
 cd backend;  .venv\Scripts\python -m pytest -n 4
 cd frontend; npm test; npm run build
+```
+
+On GitHub, `.github/workflows/tests.yml` runs all of this and builds the image on every push.
+
+## The API
+
+[docs/openapi.yaml](docs/openapi.yaml) describes every address, with the access it needs. With the
+local server running, http://localhost:8000/api/docs/ shows it as a page to read and try. A real
+server doesn't have that page. After changing the API, write the file again; a test checks it:
+
+```powershell
+cd backend;  .venv\Scripts\python manage.py spectacular --validate --file ../docs/openapi.yaml
 ```
 
 ## Access rules
@@ -167,6 +189,7 @@ ledger exec app python manage.py create_organization "My Company" --currency USD
 For a public demo, use `ledger exec app python manage.py seed_demo --password ...` in place of
 the last line. Whoever has that password can change everything in the demo.
 
+- **Look for errors:** `ledger logs app`. Set `LOG_LEVEL` to `DEBUG` or `WARNING` for more or less.
 - **Update:** get the new code and run `ledger up -d --build --wait`. It updates the database too.
 - **Back up:** `ledger exec -T db pg_dump -U ledger -Fc ledger > ledger.dump`
 - **Restore:** `ledger exec -T db pg_restore -U ledger -d ledger --clean --if-exists < ledger.dump`

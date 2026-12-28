@@ -36,6 +36,10 @@ class Organization(models.Model):
     def __str__(self):
         return self.name
 
+    def lock(self):
+        """Everyone else's changes wait until this transaction ends."""
+        Organization.objects.select_for_update(no_key=True).get(pk=self.pk)
+
 
 class Department(models.Model):
     organization = models.ForeignKey(Organization, models.CASCADE, related_name="departments")

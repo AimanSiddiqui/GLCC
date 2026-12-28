@@ -1,0 +1,2430 @@
+openapi: 3.0.3
+info:
+  title: Ledger API
+  version: 1.0.0
+  description: |-
+    Sign in with `POST /api/auth/login/`. The session cookie does the rest, and every change needs the `csrftoken` cookie sent back as the `X-CSRFToken` header.
+
+    Amounts are text, such as `"1500.00"`, because JSON numbers are not exact. A refusal answers with `detail`, or with a list of messages for each field.
+paths:
+  /api/accounts/:
+    get:
+      operationId: accounts_list
+      description: Needs **read** access to **accounts**.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Only rows that contain this text.
+      tags:
+      - accounts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          description: ''
+    post:
+      operationId: accounts_create
+      description: Needs **write** access to **accounts**.
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+  /api/accounts/{id}/:
+    get:
+      operationId: accounts_retrieve
+      description: Needs **read** access to **accounts**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this account.
+        required: true
+      tags:
+      - accounts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+    patch:
+      operationId: accounts_partial_update
+      description: Needs **write** access to **accounts**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this account.
+        required: true
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+    delete:
+      operationId: accounts_destroy
+      description: Needs **delete** access to **accounts**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this account.
+        required: true
+      tags:
+      - accounts
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/accounts/starter/:
+    post:
+      operationId: accounts_starter_create
+      description: Needs **write** access to **accounts**.
+      tags:
+      - accounts
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
+          description: ''
+  /api/audit/:
+    get:
+      operationId: audit_list
+      description: Needs **read** access to **audit**.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - audit
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditList'
+          description: ''
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      tags:
+      - session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginFormRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+          description: ''
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - session
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+          description: ''
+  /api/auth/password/:
+    post:
+      operationId: auth_password_create
+      tags:
+      - session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OwnPasswordFormRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/auth/session/:
+    get:
+      operationId: auth_session_retrieve
+      tags:
+      - session
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+          description: ''
+  /api/departments/:
+    get:
+      operationId: departments_list
+      description: Needs **read** access to **users**.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Only rows that contain this text.
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDepartmentList'
+          description: ''
+    post:
+      operationId: departments_create
+      description: Needs **write** access to **users**.
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
+  /api/departments/{id}/:
+    get:
+      operationId: departments_retrieve
+      description: Needs **read** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this department.
+        required: true
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
+    patch:
+      operationId: departments_partial_update
+      description: Needs **write** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this department.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartmentRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
+    delete:
+      operationId: departments_destroy
+      description: Needs **delete** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this department.
+        required: true
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/health/:
+    get:
+      operationId: health_retrieve
+      description: 'For whatever watches the server: answers only while the database
+        does.'
+      tags:
+      - session
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+  /api/members/:
+    get:
+      operationId: members_list
+      description: Needs **read** access to **users**.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Only rows that contain this text.
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMemberList'
+          description: ''
+    post:
+      operationId: members_create
+      description: Needs **write** access to **users**.
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/members/{id}/:
+    get:
+      operationId: members_retrieve
+      description: Needs **read** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this membership.
+        required: true
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+    patch:
+      operationId: members_partial_update
+      description: Needs **write** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this membership.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+    delete:
+      operationId: members_destroy
+      description: Needs **delete** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this membership.
+        required: true
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/members/{id}/password/:
+    post:
+      operationId: members_password_create
+      description: Needs **write** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this membership.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPasswordFormRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/periods/:
+    get:
+      operationId: periods_list
+      description: Needs **read** access to **periods**.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Only rows that contain this text.
+      tags:
+      - periods
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPeriodList'
+          description: ''
+    post:
+      operationId: periods_create
+      description: Needs **write** access to **periods**.
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeriodRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+          description: ''
+  /api/periods/{id}/:
+    get:
+      operationId: periods_retrieve
+      description: Needs **read** access to **periods**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this fiscal period.
+        required: true
+      tags:
+      - periods
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+          description: ''
+    patch:
+      operationId: periods_partial_update
+      description: Needs **write** access to **periods**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this fiscal period.
+        required: true
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPeriodRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+          description: ''
+    delete:
+      operationId: periods_destroy
+      description: Needs **delete** access to **periods**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this fiscal period.
+        required: true
+      tags:
+      - periods
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/periods/{id}/close/:
+    post:
+      operationId: periods_close_create
+      description: Needs **post** access to **periods**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this fiscal period.
+        required: true
+      tags:
+      - periods
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+          description: ''
+  /api/periods/{id}/reopen/:
+    post:
+      operationId: periods_reopen_create
+      description: Needs **post** access to **periods**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this fiscal period.
+        required: true
+      tags:
+      - periods
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Period'
+          description: ''
+  /api/periods/close-year/:
+    post:
+      operationId: periods_close_year_create
+      description: Needs **post** access to **periods**.
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseYearFormRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostedInfo'
+          description: ''
+  /api/periods/starter/:
+    post:
+      operationId: periods_starter_create
+      description: Needs **write** access to **periods**.
+      tags:
+      - periods
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
+          description: ''
+  /api/periods/undo-close-year/:
+    post:
+      operationId: periods_undo_close_year_create
+      description: Needs **post** access to **periods**.
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UndoCloseYearRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostedInfo'
+          description: ''
+  /api/periods/year-end/:
+    get:
+      operationId: periods_year_end_retrieve
+      description: Needs **post** access to **periods**.
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+      tags:
+      - periods
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/permissions/:
+    get:
+      operationId: permissions_list
+      description: Needs **read** access to **users**.
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModuleInfo'
+          description: ''
+  /api/reports/balance-sheet/:
+    get:
+      operationId: reports_balance_sheet_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/reports/balance-sheet/pdf/:
+    get:
+      operationId: reports_balance_sheet_pdf_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/reports/chart/:
+    get:
+      operationId: reports_chart_retrieve
+      description: Needs **read** access to **reports**.
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/reports/chart/pdf/:
+    get:
+      operationId: reports_chart_pdf_retrieve
+      description: Needs **read** access to **reports**.
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/reports/general-ledger/:
+    get:
+      operationId: reports_general_ledger_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: account
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 8
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/reports/general-ledger/pdf/:
+    get:
+      operationId: reports_general_ledger_pdf_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: account
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 8
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/reports/income-statement/:
+    get:
+      operationId: reports_income_statement_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/reports/income-statement/pdf/:
+    get:
+      operationId: reports_income_statement_pdf_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/reports/overview/:
+    get:
+      operationId: reports_overview_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/reports/trial-balance/:
+    get:
+      operationId: reports_trial_balance_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/reports/trial-balance/pdf/:
+    get:
+      operationId: reports_trial_balance_pdf_retrieve
+      description: Needs **read** access to **reports**.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/roles/:
+    get:
+      operationId: roles_list
+      description: Needs **read** access to **users**.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Only rows that contain this text.
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRoleList'
+          description: ''
+    post:
+      operationId: roles_create
+      description: Needs **write** access to **users**.
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+          description: ''
+  /api/roles/{id}/:
+    get:
+      operationId: roles_retrieve
+      description: Needs **read** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this role.
+        required: true
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+          description: ''
+    patch:
+      operationId: roles_partial_update
+      description: Needs **write** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this role.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRoleRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+          description: ''
+    delete:
+      operationId: roles_destroy
+      description: Needs **delete** access to **users**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this role.
+        required: true
+      tags:
+      - users
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/voucher-types/:
+    get:
+      operationId: voucher_types_list
+      description: Needs **read** access to **voucher_types**.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Only rows that contain this text.
+      tags:
+      - voucher_types
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVoucherTypeList'
+          description: ''
+    post:
+      operationId: voucher_types_create
+      description: Needs **write** access to **voucher_types**.
+      tags:
+      - voucher_types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherTypeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherType'
+          description: ''
+  /api/voucher-types/{id}/:
+    get:
+      operationId: voucher_types_retrieve
+      description: Needs **read** access to **voucher_types**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this voucher type.
+        required: true
+      tags:
+      - voucher_types
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherType'
+          description: ''
+    patch:
+      operationId: voucher_types_partial_update
+      description: Needs **write** access to **voucher_types**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this voucher type.
+        required: true
+      tags:
+      - voucher_types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVoucherTypeRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherType'
+          description: ''
+    delete:
+      operationId: voucher_types_destroy
+      description: Needs **delete** access to **voucher_types**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this voucher type.
+        required: true
+      tags:
+      - voucher_types
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/voucher-types/starter/:
+    post:
+      operationId: voucher_types_starter_create
+      description: Needs **write** access to **voucher_types**.
+      tags:
+      - voucher_types
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Created'
+          description: ''
+  /api/vouchers/:
+    get:
+      operationId: vouchers_list
+      description: |-
+        Create and update accept `post: true` to save and post in one step, or not at all.
+
+        Needs **read** access to **vouchers**.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Only rows that contain this text.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - draft
+          - posted
+          - reversed
+      tags:
+      - vouchers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVoucherList'
+          description: ''
+    post:
+      operationId: vouchers_create
+      description: |-
+        Create and update accept `post: true` to save and post in one step, or not at all.
+
+        Needs **write** access to **vouchers**.
+      tags:
+      - vouchers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+          description: ''
+  /api/vouchers/{id}/:
+    get:
+      operationId: vouchers_retrieve
+      description: |-
+        Create and update accept `post: true` to save and post in one step, or not at all.
+
+        Needs **read** access to **vouchers**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this voucher.
+        required: true
+      tags:
+      - vouchers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+          description: ''
+    patch:
+      operationId: vouchers_partial_update
+      description: |-
+        Create and update accept `post: true` to save and post in one step, or not at all.
+
+        Needs **write** access to **vouchers**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this voucher.
+        required: true
+      tags:
+      - vouchers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVoucherRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+          description: ''
+    delete:
+      operationId: vouchers_destroy
+      description: |-
+        Create and update accept `post: true` to save and post in one step, or not at all.
+
+        Needs **delete** access to **vouchers**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this voucher.
+        required: true
+      tags:
+      - vouchers
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/vouchers/{id}/post/:
+    post:
+      operationId: vouchers_post_create
+      description: |-
+        Create and update accept `post: true` to save and post in one step, or not at all.
+
+        Needs **post** access to **vouchers**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this voucher.
+        required: true
+      tags:
+      - vouchers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostDraftRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+          description: ''
+  /api/vouchers/{id}/reverse/:
+    post:
+      operationId: vouchers_reverse_create
+      description: |-
+        Create and update accept `post: true` to save and post in one step, or not at all.
+
+        Needs **post** access to **vouchers**.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this voucher.
+        required: true
+      tags:
+      - vouchers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReverseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+          description: ''
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 120
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        parent:
+          type: integer
+          nullable: true
+        parent_name:
+          type: string
+          readOnly: true
+        is_postable:
+          type: boolean
+        is_active:
+          type: boolean
+      required:
+      - code
+      - id
+      - name
+      - parent_name
+      - type
+    AccountRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        parent:
+          type: integer
+          nullable: true
+        is_postable:
+          type: boolean
+        is_active:
+          type: boolean
+      required:
+      - code
+      - name
+      - type
+    Audit:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: string
+        action:
+          type: string
+          maxLength: 40
+        record_type:
+          type: string
+          maxLength: 40
+        record_id:
+          type: string
+          maxLength: 40
+        record_label:
+          type: string
+          maxLength: 255
+        before:
+          nullable: true
+        after:
+          nullable: true
+      required:
+      - action
+      - created_at
+      - id
+      - record_id
+      - record_label
+      - record_type
+      - user
+    CloseYearFormRequest:
+      type: object
+      properties:
+        end:
+          type: string
+          format: date
+        account:
+          type: integer
+        type:
+          type: integer
+        profit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,18}(?:\.\d{0,2})?$
+      required:
+      - account
+      - end
+      - profit
+      - type
+    Created:
+      type: object
+      properties:
+        created:
+          type: integer
+      required:
+      - created
+    Department:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 120
+        member_count:
+          type: integer
+          readOnly: true
+      required:
+      - code
+      - id
+      - member_count
+      - name
+    DepartmentRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+      - code
+      - name
+    Health:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+      - ok
+    Line:
+      type: object
+      properties:
+        account:
+          type: integer
+          nullable: true
+        account_code:
+          type: string
+          readOnly: true
+        account_name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          maxLength: 255
+        debit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+        credit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+      required:
+      - account
+      - account_code
+      - account_name
+    LineRequest:
+      type: object
+      properties:
+        account:
+          type: integer
+          nullable: true
+        description:
+          type: string
+          maxLength: 255
+        debit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+        credit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+      required:
+      - account
+    LoginFormRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    Member:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        name:
+          type: string
+          maxLength: 120
+        role:
+          type: integer
+        role_name:
+          type: string
+          readOnly: true
+        department:
+          type: integer
+          nullable: true
+        department_name:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+        is_self:
+          type: boolean
+          readOnly: true
+      required:
+      - department_name
+      - email
+      - id
+      - is_self
+      - name
+      - role
+      - role_name
+    MemberRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        role:
+          type: integer
+        department:
+          type: integer
+          nullable: true
+        is_active:
+          type: boolean
+      required:
+      - email
+      - name
+      - role
+    ModuleInfo:
+      type: object
+      properties:
+        module:
+          type: string
+        label:
+          type: string
+        actions:
+          type: array
+          items:
+            type: string
+      required:
+      - actions
+      - label
+      - module
+    NewPasswordFormRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+      required:
+      - password
+    OrganizationInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        base_currency:
+          type: string
+      required:
+      - base_currency
+      - name
+    OwnPasswordFormRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+        current:
+          type: string
+          minLength: 1
+      required:
+      - current
+      - password
+    PaginatedAuditList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Audit'
+    PaginatedDepartmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Department'
+    PaginatedMemberList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+    PaginatedPeriodList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Period'
+    PaginatedRoleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+    PaginatedVoucherList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Voucher'
+    PaginatedVoucherTypeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VoucherType'
+    PatchedAccountRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        parent:
+          type: integer
+          nullable: true
+        is_postable:
+          type: boolean
+        is_active:
+          type: boolean
+    PatchedDepartmentRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    PatchedMemberRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        role:
+          type: integer
+        department:
+          type: integer
+          nullable: true
+        is_active:
+          type: boolean
+    PatchedPeriodRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+    PatchedRoleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        permissions:
+          type: object
+          example:
+            vouchers:
+            - read
+            - write
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    PatchedVoucherRequest:
+      type: object
+      properties:
+        type:
+          type: integer
+        date:
+          type: string
+          format: date
+        reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 255
+        version:
+          type: integer
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineRequest'
+    PatchedVoucherTypeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 10
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+    Period:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        is_closed:
+          type: boolean
+          readOnly: true
+      required:
+      - end
+      - id
+      - is_closed
+      - name
+      - start
+    PeriodRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+      required:
+      - end
+      - name
+      - start
+    PersonInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - name
+    PostDraftRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+      required:
+      - version
+    PostedInfo:
+      type: object
+      properties:
+        voucher:
+          type: integer
+        number:
+          type: string
+      required:
+      - number
+      - voucher
+    ReverseRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+      required:
+      - date
+    Role:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        is_system:
+          type: boolean
+          readOnly: true
+        permissions:
+          type: object
+          example:
+            vouchers:
+            - read
+            - write
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        member_count:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - is_system
+      - member_count
+      - name
+      - permissions
+    RoleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        permissions:
+          type: object
+          example:
+            vouchers:
+            - read
+            - write
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+      - name
+      - permissions
+    SessionInfo:
+      type: object
+      properties:
+        authenticated:
+          type: boolean
+          description: The rest is only there when signed in.
+        user:
+          $ref: '#/components/schemas/PersonInfo'
+        organization:
+          $ref: '#/components/schemas/OrganizationInfo'
+        role:
+          type: string
+        permissions:
+          type: object
+          example:
+            vouchers:
+            - read
+            - write
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+      - authenticated
+    TypeEnum:
+      enum:
+      - asset
+      - liability
+      - equity
+      - income
+      - expense
+      type: string
+      description: |-
+        * `asset` - Asset
+        * `liability` - Liability
+        * `equity` - Equity
+        * `income` - Income
+        * `expense` - Expense
+    UndoCloseYearRequest:
+      type: object
+      properties:
+        voucher:
+          type: integer
+      required:
+      - voucher
+    Voucher:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        type:
+          type: integer
+        type_name:
+          type: string
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          nullable: true
+        date:
+          type: string
+          format: date
+        reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 255
+        status:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+        amount:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+        reverses:
+          type: integer
+          readOnly: true
+          nullable: true
+        reverses_number:
+          type: string
+          readOnly: true
+        reversed_by:
+          type: integer
+          nullable: true
+          readOnly: true
+        reversed_by_number:
+          type: string
+          nullable: true
+          readOnly: true
+        is_closing:
+          type: boolean
+          readOnly: true
+        created_by:
+          type: string
+          readOnly: true
+        posted_by:
+          type: string
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - created_by
+      - date
+      - id
+      - is_closing
+      - lines
+      - number
+      - posted_at
+      - posted_by
+      - reversed_by
+      - reversed_by_number
+      - reverses
+      - reverses_number
+      - status
+      - type
+      - type_name
+    VoucherRequest:
+      type: object
+      properties:
+        type:
+          type: integer
+        date:
+          type: string
+          format: date
+        reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 255
+        version:
+          type: integer
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineRequest'
+      required:
+      - date
+      - lines
+      - type
+    VoucherType:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 10
+        name:
+          type: string
+          maxLength: 60
+      required:
+      - code
+      - id
+      - name
+    VoucherTypeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 10
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+      required:
+      - code
+      - name
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

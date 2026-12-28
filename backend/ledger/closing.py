@@ -4,9 +4,11 @@ Everything up to the date of the latest closing is locked. Undoing it posts a re
 the closing itself stays visible. Callers hold the organization lock.
 """
 
-from .models import Account, FiscalPeriod, Voucher, VoucherLine, VoucherType
+from .models import Account, FiscalPeriod, Voucher, VoucherType
 from .reports import ZERO, balances, posted_lines
-from .services import give_number, last_closing, long_date, refuse, write_reversal
+from .services import (
+    create_draft, last_closing, long_date, mark_posted, refuse, write_reversal,
+)
 
 RESULT = (Account.Type.INCOME, Account.Type.EXPENSE)
 
@@ -91,20 +93,16 @@ def close_year(org, end, account, kind, profit, user):
     total = sum((value for _, value in held), ZERO)
     if -total != profit:
         refuse("The figures changed in the meantime. Reopen this window to see them.")
-    voucher = Voucher(
-        organization=org, type=kind, date=end, created_by=user, is_closing=True,
-        note=f"Year-end closing {long_date(end)}",
-    )
-    give_number(voucher, user)
-    voucher.save()
     entries = [(a, -value) for a, value in held]
     if total:
         entries.append((account, total))
-    VoucherLine.objects.bulk_create(
-        VoucherLine(voucher=voucher, position=i, account=a,
-                    debit=max(value, ZERO), credit=max(-value, ZERO))
-        for i, (a, value) in enumerate(entries, 1)
+    voucher = create_draft(
+        org, user,
+        [{"account": a, "debit": max(value, ZERO), "credit": max(-value, ZERO)}
+         for a, value in entries],
+        type=kind, date=end, is_closing=True, note=f"Year-end closing {long_date(end)}",
     )
+    mark_posted(voucher, user)
     closed = list(periods.filter(end__lte=end, is_closed=False).order_by("start"))
     for period in closed:
         period.is_closed = True

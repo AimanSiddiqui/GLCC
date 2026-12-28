@@ -2,4 +2,5 @@
 pytest>=8
 pytest-django>=4.9
 pypdf>=5
+drf-spectacular-sidecar
 pytest-xdist>=3.6

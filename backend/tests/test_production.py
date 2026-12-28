@@ -16,11 +16,14 @@ out = {}
 for name, path, extra in (
     ("plain", "/", {"HTTP_HOST": "ledger.test"}), ("page", "/vouchers/7", https),
     ("asset", "/assets/app-abcd1234.js", https), ("no_asset", "/assets/gone.js", https),
-    ("no_api", "/api/nothing/", https), ("other_host", "/", {**https, "HTTP_HOST": "evil.test"}),
+    ("no_api", "/api/nothing/", https), ("no_docs", "/api/docs/", https), ("other_host", "/", {**https, "HTTP_HOST": "evil.test"}),
 ):
     r = Client().get(path, **extra)
     body = b"".join(r.streaming_content) if r.streaming else r.content
     out[name] = [r.status_code, dict(r.headers), body.decode()[:200]]
+from unittest.mock import patch
+with patch("django.db.connection.cursor", side_effect=RuntimeError("database is gone")):
+    out["broken"] = Client(raise_request_exception=False).get("/api/health/", **https).status_code
 out["flags"] = [settings.DEBUG, settings.SESSION_COOKIE_SECURE, settings.CSRF_COOKIE_SECURE,
                 settings.REST_FRAMEWORK["NUM_PROXIES"]]
 print(json.dumps(out))
@@ -38,6 +41,9 @@ def test_production_settings(tmp_path):
                           cwd=Path(__file__).parent.parent, timeout=60)
     assert done.returncode == 0, done.stderr
     out = json.loads(done.stdout.splitlines()[-1])
+    assert out["broken"] == 500
+    assert "ERROR django.request: Internal Server Error: /api/health/ [GET user=-]" in done.stderr
+    assert "RuntimeError: database is gone" in done.stderr
     assert out["flags"] == [False, True, True, 1]
     status, headers, _ = out["plain"]
     assert (status, headers["Location"]) == (301, "https://ledger.test/")
@@ -46,4 +52,18 @@ def test_production_settings(tmp_path):
     assert "default-src 'self'" in headers["Content-Security-Policy"]
     assert headers["Strict-Transport-Security"] and headers["X-Frame-Options"] == "DENY"
     assert out["asset"][0] == 200 and "immutable" in out["asset"][1]["Cache-Control"]
-    assert [out[n][0] for n in ("no_asset", "no_api", "other_host")] == [404, 404, 400]
+    assert [out[n][0] for n in ("no_asset", "no_api", "no_docs", "other_host")] == [404, 404, 404, 400]
+
+
+def test_docs_page_in_development(client, db):
+    assert client.get("/api/docs/").status_code == client.get("/api/schema/").status_code == 200
+
+
+def test_api_description_is_current(tmp_path):
+    """docs/openapi.yaml is generated. When this fails, run the command in the README."""
+    from django.core.management import call_command
+
+    made = tmp_path / "openapi.yaml"
+    call_command("spectacular", file=str(made), validate=True, fail_on_warn=True)
+    kept = Path(__file__).parents[2] / "docs" / "openapi.yaml"
+    assert made.read_text("utf-8") == kept.read_text("utf-8")

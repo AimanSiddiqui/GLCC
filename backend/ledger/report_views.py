@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import serializers
@@ -7,23 +5,14 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from access.serializers import OrgField
+from common.api import exact
+from common.serializers import OrgField
+from config.schema import ReportSchema
 
 from . import pdf, reports
 from .models import Account
 
 PDF_LIMIT = 5000
-
-
-def exact(value):
-    """Amounts travel as text. As JSON numbers they would turn into inexact floats."""
-    if isinstance(value, Decimal):
-        return f"{value:.2f}"
-    if isinstance(value, dict):
-        return {k: exact(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [exact(v) for v in value]
-    return value
 
 
 class TrialBalanceQuery(serializers.Serializer):
@@ -49,6 +38,7 @@ class LedgerQuery(DatesQuery):
 class ReportView(APIView):
     """Answers with the figures, or with the same figures as a PDF under pdf/."""
 
+    schema = ReportSchema()
     module = "reports"
     pdf = False
     query = None

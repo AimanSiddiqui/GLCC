@@ -24,6 +24,7 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DOMAIN:?Set it in .env.production}
       TIME_ZONE: ${TIME_ZONE:-UTC}
       PROXIES: "1"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       db: { condition: service_healthy }
   web:

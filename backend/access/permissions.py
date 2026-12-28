@@ -30,9 +30,12 @@ class IsMember(BasePermission):
 class ModulePermission(IsMember):
     """Checks the role against the view's `module`. A view without one is refused."""
 
+    @staticmethod
+    def needed(view, method):
+        return getattr(view, "required_action", None) or ACTION_FOR_METHOD.get(method)
+
     def has_permission(self, request, view):
         if not super().has_permission(request, view):
             return False
-        module = getattr(view, "module", None)
-        action = getattr(view, "required_action", None) or ACTION_FOR_METHOD.get(request.method)
+        module, action = getattr(view, "module", None), self.needed(view, request.method)
         return bool(module and action and request.membership.can(module, action))
